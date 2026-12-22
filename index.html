@@ -1,40 +1,75 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f14">
 <title>RELAY</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0f14;color:#e6edf3;font:16px system-ui,sans-serif}
-header{position:sticky;top:0;background:#111821;padding:10px;display:flex;gap:8px;z-index:2}
-input{flex:1;min-width:0;padding:10px;border-radius:8px;border:1px solid #2a3544;background:#0b0f14;color:inherit;font-size:16px}
-button{border:0;border-radius:8px;padding:10px 14px;background:#1f6feb;color:#fff;font-size:15px;cursor:pointer}
-.tabs{display:flex;gap:8px;padding:8px 10px;align-items:center}
-.tabs button{background:#1b2431}.tabs button.on{background:#1f6feb}
-#mode{margin-left:auto;font-size:13px;color:#8b98a8}
-.row{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid #18212c}
-.row .n{flex:1;word-break:break-word;padding:8px 0;cursor:pointer;border-radius:6px}
-.row small{color:#8b98a8}
-.star{background:none;font-size:22px;padding:4px 8px;color:#e3b341}
-footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px;background:#111821;z-index:11}
-footer button{flex:1;background:#1b2431}
-#msg{padding:8px 14px;color:#8b98a8;min-height:1.2em}
-main{padding-bottom:76px}
-:focus{outline:2px solid #58a6ff;outline-offset:1px}
-.row .n:focus{background:#1b2431}
+html,body{margin:0;background:#0b0f14;color:#e6edf3;font:16px system-ui,sans-serif}
+button{border:1px solid #2b3744;background:#18212b;color:#e6edf3;border-radius:10px;padding:9px 12px;font-size:16px;cursor:pointer}
+button:active{background:#223040}
+button[hidden]{display:none}
+:focus-visible{outline:2px solid #58a6ff;outline-offset:1px}
+#q::placeholder{font-size:14px}
+header{position:sticky;top:0;z-index:5;background:#111821;padding:10px;border-bottom:1px solid #1c2733}
+.top{display:flex;gap:8px;align-items:center}
+#q{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid #2a3544;background:#0b0f14;color:inherit;font-size:16px}
+#mode{margin-top:6px;font-size:12px;color:#8b98a8}
+#crumb{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0f161e;border-bottom:1px solid #18212c}
+#crumb[hidden]{display:none}
+#ctitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;display:flex;align-items:center;gap:8px}
+#msg{padding:8px 14px;color:#8b98a8;min-height:1.2em;font-size:14px}
+main{padding-bottom:84px}
+.row{display:flex;align-items:center;gap:12px;padding:4px 14px;border-bottom:1px solid #18212c}
+.row .n{flex:1;min-width:0;padding:10px 0;cursor:pointer;border-radius:6px;display:flex;align-items:center;gap:12px}
+.row .n:focus-visible{background:#1b2431}
+.nm{flex:1;min-width:0;word-break:break-word}
+.row small{color:#8b98a8;white-space:nowrap}
+.fl{width:28px;flex:none;text-align:center;display:inline-block;line-height:0}
+.fl img{border-radius:2px;display:block;margin:auto;object-fit:cover}
+.fl.g{line-height:1;font-size:20px}
+.star{background:none;border:0;font-size:22px;padding:6px 8px;color:#e3b341}
+.row.pl .nm{color:#3fb950;font-weight:600}
+.row.pl .nm::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3fb950;margin-right:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+.more{padding:12px 14px;color:#8b98a8;font-size:14px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:11;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#111821;border-top:1px solid #1c2733;min-height:64px}
+#nowwrap{flex:1;min-width:0;display:flex;align-items:center;gap:10px;overflow:hidden}
+#mqw{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+#mq{display:inline-block}
+#mq.go{padding-left:100%;animation:mq 16s linear infinite}
+#mq.idle{color:#8b98a8}
+@keyframes mq{to{transform:translateX(-100%)}}
+#bar button{padding:9px 11px;font-size:17px}
 #player{position:fixed;top:0;left:0;right:0;bottom:64px;background:#000;z-index:10;display:flex;flex-direction:column}
 #player[hidden]{display:none}
 #player video{flex:1;min-height:0;width:100%;background:#000}
 #pbar{display:flex;gap:8px;align-items:center;padding:10px;background:#111821}
 #ptitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pbar button{background:#1b2431}
 #pstar{color:#e3b341;font-size:20px}
 </style></head><body>
-<header><input id="q" placeholder="Search channels" enterkeyhint="search"><button id="go">Search</button></header>
-<div class="tabs"><button id="tCountries" class="on">Countries</button><button id="tFavs">Favorites</button><span id="mode"></span></div>
+<header>
+  <div class="top">
+    <input id="q" placeholder="Countries   (.text = all channels)" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="bFav" title="Favorites" aria-label="Favorites">&#9733;</button>
+    <button id="bHist" title="History" aria-label="History">&#128344;</button>
+  </div>
+  <div id="mode"></div>
+</header>
+<div id="crumb" hidden><button id="bBack" aria-label="Back">&#8592;</button><div id="ctitle"></div></div>
 <div id="msg"></div>
 <main></main>
-<footer><button id="bPrev">Prev</button><button id="bPause">Pause</button><button id="bNext">Next</button><button id="bStop">Stop</button></footer>
+<div id="bar">
+  <div id="nowwrap"><span id="nowflag" class="fl g">&#127760;</span><div id="mqw"><span id="mq" class="idle">Nothing playing</span></div></div>
+  <button id="bPrev" aria-label="Previous">&#9198;</button>
+  <button id="bPause" aria-label="Pause">&#9199;</button>
+  <button id="bNext" aria-label="Next">&#9197;</button>
+  <button id="bStop" aria-label="Stop">&#9209;</button>
+</div>
 <div id="player" hidden>
   <video id="v" playsinline autoplay controls></video>
   <div id="pbar"><span id="ptitle"></span><button id="pstar">&#9734;</button><button id="pclose">Close</button></div>
@@ -42,16 +77,64 @@ main{padding-bottom:76px}
 <script>
 const M3U_URL = "https://iptv-org.github.io/iptv/index.country.m3u";
 const HLS_URL = "https://cdn.jsdelivr.net/npm/hls.js@1";
-const FAVS_KEY = "relay2_favs";
+const FAVS_KEY = "relay2_favs", HIST_KEY = "relay2_hist", NOW_KEY = "relay2_now";
 const $ = s => document.querySelector(s);
-const main = document.querySelector("main"), msg = $("#msg");
-let box = false;
-let backend = null;
+const main = $("main"), msg = $("#msg"), q = $("#q");
+let backend = null, mode = "local";
 let favs = new Set();
-let cur = { list: [], i: -1 };
+let cur = { list: [], i: -1 };          // list the playing channel came from (for Prev / Next)
+let view = { type: "countries" }, prevView = null;
+let allCountries = [];
+let now = null, lastPlayAt = 0;
+let swallowPop = false;
 
-function say(t) { msg.textContent = t; }
+function say(t) { msg.textContent = t || ""; }
 function post(o) { return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* ---------- flags: country name to ISO code, shown as a picture ---------- */
+const ALIASES = {
+  "united states": "US", "usa": "US", "united kingdom": "GB", "uk": "GB", "russia": "RU",
+  "south korea": "KR", "north korea": "KP", "czech republic": "CZ", "czechia": "CZ", "turkey": "TR",
+  "ivory coast": "CI", "cote d'ivoire": "CI", "macedonia": "MK", "north macedonia": "MK",
+  "vietnam": "VN", "laos": "LA", "moldova": "MD", "bolivia": "BO", "venezuela": "VE", "iran": "IR",
+  "syria": "SY", "brunei": "BN", "cape verde": "CV", "palestine": "PS", "kosovo": "XK",
+  "hong kong": "HK", "macau": "MO", "macao": "MO", "taiwan": "TW", "tanzania": "TZ",
+  "democratic republic of the congo": "CD", "republic of the congo": "CG", "congo": "CG",
+  "myanmar": "MM", "burma": "MM", "swaziland": "SZ", "eswatini": "SZ", "east timor": "TL",
+  "timor-leste": "TL", "vatican city": "VA", "holy see": "VA", "curacao": "CW", "reunion": "RE",
+  "bosnia and herzegovina": "BA", "trinidad and tobago": "TT", "gambia": "GM", "the gambia": "GM",
+  "bahamas": "BS", "the bahamas": "BS", "micronesia": "FM", "saint lucia": "LC",
+  "saint kitts and nevis": "KN", "saint vincent and the grenadines": "VC"
+};
+let flagMap = null;
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u2019/g, "'").trim();
+function buildFlagMap() {
+  flagMap = {};
+  try {
+    const dn = new Intl.DisplayNames(["en"], { type: "region" });
+    for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      let n; try { n = dn.of(code); } catch (e) { continue; }
+      if (n && n !== code) flagMap[norm(n)] = code;
+    }
+  } catch (e) {}
+  for (const k in ALIASES) flagMap[k] = ALIASES[k];
+}
+function flagEl(name) {
+  if (!flagMap) buildFlagMap();
+  const s = el("span", "fl"), code = flagMap[norm(name)];
+  const globe = () => { s.className = "fl g"; s.textContent = "\uD83C\uDF10"; };
+  if (!code) { globe(); return s; }
+  const im = document.createElement("img");
+  im.src = "https://flagcdn.com/w40/" + code.toLowerCase() + ".png";
+  im.width = 24; im.height = 18; im.alt = code; im.loading = "lazy";
+  im.onerror = globe;
+  s.appendChild(im);
+  return s;
+}
 
 /* ---------- backend 1: TV box (page served by channels.py) ---------- */
 async function bapi(p, o) {
@@ -62,12 +145,13 @@ async function bapi(p, o) {
 const boxBackend = {
   countries: () => bapi("/api/countries"),
   channels: c => bapi("/api/channels?country=" + encodeURIComponent(c)),
-  search: q => bapi("/api/search?q=" + encodeURIComponent(q) + "&limit=200"),
+  search: t => bapi("/api/search?q=" + encodeURIComponent(t) + "&limit=500"),
   favs: () => bapi("/api/favs"),
   addFav: c => bapi("/api/favs/add", post({ url: c.url })),
   removeFav: c => bapi("/api/favs/remove", post({ url: c.url })),
-  play: async c => { await bapi("/api/play", post({ url: c.url })); say("Playing on TV: " + c.name); },
-  key: k => bapi("/api/key", post({ key: k }))
+  play: async c => { await bapi("/api/play", post({ url: c.url, group: c.group || "" })); say("Playing on the TV box: " + c.name); },
+  key: k => bapi("/api/key", post({ key: k })),
+  now: () => bapi("/api/now")
 };
 
 /* ---------- backend 2: this device (playlist read in the browser) ---------- */
@@ -95,13 +179,10 @@ function parseM3U(text) {
     }
   }
   for (const g of Object.keys(by)) by[g].sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
-  const countries = Object.keys(by).sort((a, b) => a.localeCompare(b))
-    .map(k => ({ name: k, count: by[k].length }));
+  const countries = Object.keys(by).sort((a, b) => a.localeCompare(b)).map(k => ({ name: k, count: by[k].length }));
   return { by, all, countries };
 }
-function readLocalFavs() { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch (e) { return []; } }
-function writeLocalFavs(l) { try { localStorage.setItem(FAVS_KEY, JSON.stringify(l)); } catch (e) {} }
-let hls = null, playerOpen = false, playing = null;
+function readLocalFavs() { return lsGet(FAVS_KEY, []); }
 const localBackend = {
   data: null,
   async load() {
@@ -115,29 +196,24 @@ const localBackend = {
   },
   async countries() { return (await this.load()).countries; },
   async channels(c) { return (await this.load()).by[c] || []; },
-  async search(q) {
-    const t = q.toLowerCase(), d = await this.load();
-    return d.all.filter(c => c.name.toLowerCase().includes(t))
-      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).slice(0, 200);
+  async search(t) {
+    const s = t.toLowerCase(), d = await this.load();
+    return d.all.filter(c => c.name.toLowerCase().includes(s))
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).slice(0, 500);
   },
   async favs() { return readLocalFavs(); },
-  async addFav(c) { const l = readLocalFavs(); if (!l.some(x => x.url === c.url)) l.push({ name: c.name, url: c.url, group: c.group }); writeLocalFavs(l); },
-  async removeFav(c) { writeLocalFavs(readLocalFavs().filter(x => x.url !== c.url)); },
+  async addFav(c) { const l = readLocalFavs(); if (!l.some(x => x.url === c.url)) l.push({ name: c.name, url: c.url, group: c.group }); lsSet(FAVS_KEY, l); },
+  async removeFav(c) { lsSet(FAVS_KEY, readLocalFavs().filter(x => x.url !== c.url)); },
   async play(c) { await openPlayer(c); },
   async key(k) {
     const v = $("#v");
     if (k === "pause") { if (v.paused) v.play().catch(() => {}); else v.pause(); }
     else if (k === "stop") closePlayer();
-    else if (k === "next" || k === "prev") {
-      if (cur.i < 0 || !cur.list.length) return;
-      const j = cur.i + (k === "next" ? 1 : -1);
-      if (j < 0 || j >= cur.list.length) return;
-      cur.i = j; await openPlayer(cur.list[j]);
-    }
+    else if (k === "next" || k === "prev") await step(k === "next" ? 1 : -1);
   }
 };
 
-/* ---------- backend 3: RELAY phone app (Capacitor), stream handed to VLC ---------- */
+/* ---------- backend 3: stream handed to VLC (phone app or Android browser) ---------- */
 function vlcPlugin() {
   try {
     const C = window.Capacitor;
@@ -147,6 +223,23 @@ function vlcPlugin() {
     }
   } catch (e) {}
   return null;
+}
+function isAndroidBrowser() {
+  try { return /Android/i.test(navigator.userAgent) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
+  catch (e) { return false; }
+}
+// Android shows its own "Open with" list, so the user chooses VLC (or any other player) and can tick "Always"
+function intentUrl(c) {
+  let u; try { u = new URL(c.url); } catch (e) { return null; }
+  const scheme = u.protocol.replace(":", "");
+  return "intent://" + u.host + u.pathname + u.search + "#Intent;scheme=" + scheme +
+    ";action=android.intent.action.VIEW;type=video/*;S.title=" + encodeURIComponent(c.name) + ";end";
+}
+async function step(d) {
+  if (cur.i < 0 || !cur.list.length) return;
+  const j = cur.i + d;
+  if (j < 0 || j >= cur.list.length) return;
+  cur.i = j; setNow(cur.list[j]); await backend.play(cur.list[j]);
 }
 const vlcBackend = Object.assign(Object.create(localBackend), {
   async play(c) {
@@ -159,16 +252,21 @@ const vlcBackend = Object.assign(Object.create(localBackend), {
       else say("Could not open VLC: " + (e && e.message || e));
     }
   },
-  async key(k) {
-    if (k !== "next" && k !== "prev") return;
-    if (cur.i < 0 || !cur.list.length) return;
-    const j = cur.i + (k === "next" ? 1 : -1);
-    if (j < 0 || j >= cur.list.length) return;
-    cur.i = j; await this.play(cur.list[j]);
-  }
+  async key(k) { if (k === "next" || k === "prev") await step(k === "next" ? 1 : -1); else if (k === "stop") setNow(null); }
+});
+const intentBackend = Object.assign(Object.create(localBackend), {
+  play(c) {                                   // no await before the jump: the browser needs it inside the tap
+    const url = intentUrl(c);
+    if (!url) { say("This channel address cannot be opened."); return Promise.resolve(); }
+    say("Opening " + c.name + " \u2014 choose VLC (or another player) in the list");
+    window.location.href = url;
+    return Promise.resolve();
+  },
+  async key(k) { if (k === "next" || k === "prev") await step(k === "next" ? 1 : -1); else if (k === "stop") setNow(null); }
 });
 
-/* ---------- in-page player (plain browser only) ---------- */
+/* ---------- in-page player (computer browsers only) ---------- */
+let hls = null, playerOpen = false, playing = null;
 function loadHlsLib() {
   if (window.Hls) return Promise.resolve();
   return new Promise((ok, bad) => {
@@ -204,100 +302,202 @@ async function openPlayer(c) {
 }
 function closePlayer() {
   if (!playerOpen) return;
-  playerOpen = false; teardown(); $("#player").hidden = true; playing = null;
-  if (history.state && history.state.p) history.back();
+  playerOpen = false; teardown(); $("#player").hidden = true; playing = null; setNow(null);
+  if (history.state && history.state.p) { swallowPop = true; history.back(); }
   const f = document.querySelector(".row .n"); if (f) f.focus();
 }
-window.addEventListener("popstate", () => {
-  if (playerOpen) { playerOpen = false; teardown(); $("#player").hidden = true; playing = null; }
-});
 $("#pclose").onclick = closePlayer;
 $("#pstar").onclick = async () => {
   if (!playing) return;
-  const on = favs.has(playing.url);
-  await (on ? backend.removeFav(playing) : backend.addFav(playing));
-  if (on) favs.delete(playing.url); else favs.add(playing.url);
-  $("#pstar").textContent = on ? "\u2606" : "\u2605";
+  await toggleFav(playing);
+  $("#pstar").textContent = favs.has(playing.url) ? "\u2605" : "\u2606";
 };
 
-/* ---------- screens ---------- */
-function row(label, sub, onTap, extra) {
-  const d = document.createElement("div"); d.className = "row";
-  const n = document.createElement("div"); n.className = "n"; n.tabIndex = 0; n.setAttribute("role", "button");
-  n.textContent = label;
-  if (sub) { const s = document.createElement("small"); s.textContent = "  " + sub; n.appendChild(s); }
-  n.onclick = onTap;
-  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(); } });
-  d.appendChild(n); if (extra) d.appendChild(extra);
-  return d;
+/* ---------- now playing, history, favorites ---------- */
+function histGet() { return lsGet(HIST_KEY, []); }
+function histAdd(c) {
+  const l = histGet().filter(x => x.url !== c.url);
+  l.unshift({ name: c.name, url: c.url, group: c.group || "", t: Date.now() });
+  lsSet(HIST_KEY, l.slice(0, 100));
+}
+function setNow(c) {
+  now = c ? { name: c.name, url: c.url, group: c.group || "" } : null;
+  lsSet(NOW_KEY, now);
+  paintNow(); markRows();
+}
+function paintNow() {
+  const old = $("#mq"), n = el("span", now ? "go" : "idle", now ? now.name : "Nothing playing");
+  n.id = "mq"; old.replaceWith(n);
+  const f = $("#nowflag"), nf = flagEl(now ? now.group : "");
+  nf.id = "nowflag"; if (!now) { nf.className = "fl g"; nf.textContent = "\uD83C\uDF10"; }
+  f.replaceWith(nf);
+}
+function markRows() {
+  for (const r of main.querySelectorAll(".row")) {
+    const on = !!(now && ((r.dataset.url && r.dataset.url === now.url) || (r.dataset.g && r.dataset.g === now.group && !r.dataset.url)));
+    r.classList.toggle("pl", on);
+  }
 }
 async function loadFavs() { const l = await backend.favs(); favs = new Set(l.map(c => c.url)); return l; }
+async function toggleFav(c) {
+  const on = favs.has(c.url);
+  await (on ? backend.removeFav(c) : backend.addFav(c));
+  if (on) favs.delete(c.url); else favs.add(c.url);
+}
 async function play(c, list, i) {
   cur = { list: list || [c], i: i == null ? 0 : i };
-  try { await backend.play(c); } catch (e) { say("Could not play: " + e.message); }
+  lastPlayAt = Date.now();
+  histAdd(c);
+  try {
+    const p = backend.play(c);              // started inside the tap
+    if (mode !== "box" && mode !== "local") setNow(c);
+    await p;
+    if (mode === "box" || mode === "local") setNow(c);
+  } catch (e) { say("Could not play: " + (e && e.message || e)); }
+}
+
+/* ---------- screens ---------- */
+const MAX_ROWS = 600;
+function row(o) {
+  const d = el("div", "row");
+  if (o.url) d.dataset.url = o.url;
+  if (o.g) d.dataset.g = o.g;
+  const n = el("div", "n"); n.tabIndex = 0; n.setAttribute("role", "button");
+  if (o.flag) n.appendChild(flagEl(o.flag));
+  n.appendChild(el("span", "nm", o.label));
+  if (o.sub) n.appendChild(el("small", null, o.sub));
+  n.onclick = o.onTap;
+  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); o.onTap(); } });
+  d.appendChild(n);
+  if (o.extra) d.appendChild(o.extra);
+  return d;
+}
+function starBtn(c) {
+  const b = el("button", "star", favs.has(c.url) ? "\u2605" : "\u2606");
+  b.onclick = async e => { e.stopPropagation(); try { await toggleFav(c); b.textContent = favs.has(c.url) ? "\u2605" : "\u2606"; if (view.type === "favs") renderView(); } catch (x) { say("Error: " + x.message); } };
+  return b;
 }
 function chanRows(list, showGroup) {
   main.replaceChildren();
-  if (!list.length) { say("Nothing here."); return; }
-  const frag = document.createDocumentFragment();
-  list.forEach((c, i) => {
-    const b = document.createElement("button"); b.className = "star";
-    b.textContent = favs.has(c.url) ? "\u2605" : "\u2606";
-    b.onclick = async e => {
-      e.stopPropagation();
-      const on = favs.has(c.url);
-      await (on ? backend.removeFav(c) : backend.addFav(c));
-      if (on) favs.delete(c.url); else favs.add(c.url);
-      b.textContent = on ? "\u2606" : "\u2605";
-    };
-    frag.appendChild(row(c.name, showGroup ? c.group : "", () => play(c, list, i), b));
+  if (!list.length) { say(view.type === "favs" ? "No favorites yet. Tap the star on a channel." : "Nothing here."); return; }
+  const shown = list.slice(0, MAX_ROWS), frag = document.createDocumentFragment();
+  shown.forEach((c, i) => {
+    frag.appendChild(row({
+      flag: c.group, label: c.name, sub: showGroup ? c.group : "", url: c.url,
+      onTap: () => play(c, shown, i), extra: starBtn(c)
+    }));
   });
   main.appendChild(frag);
+  if (list.length > MAX_ROWS) main.appendChild(el("div", "more", "Showing the first " + MAX_ROWS + " of " + list.length + ". Keep typing to narrow it down."));
+  markRows();
 }
-function setTab(t) { $("#tCountries").className = t === "c" ? "on" : ""; $("#tFavs").className = t === "f" ? "on" : ""; }
-async function showCountries() {
-  setTab("c"); say(""); main.replaceChildren();
-  try {
-    const list = await backend.countries();
-    if (!list.length) { say("Playlist is still loading. Try again in a moment."); return; }
+function setCrumb(flagName, title) {
+  const c = $("#crumb");
+  if (title == null) { c.hidden = true; return; }
+  c.hidden = false;
+  const t = $("#ctitle"); t.replaceChildren();
+  if (flagName) t.appendChild(flagEl(flagName));
+  t.appendChild(el("span", null, title));
+}
+function filterText() { const t = q.value; return t.startsWith(".") ? "" : t.trim().toLowerCase(); }
+function renderView() {
+  const t = filterText();
+  if (view.type === "countries") {
+    setCrumb(null, null); q.placeholder = "Countries   (.text = all channels)";
+    const list = t ? allCountries.filter(c => c.name.toLowerCase().includes(t)) : allCountries;
+    main.replaceChildren();
+    if (!list.length) { say(allCountries.length ? "No country matches." : "Playlist is still loading. Try again in a moment."); return; }
+    say("");
     const frag = document.createDocumentFragment();
-    for (const c of list) frag.appendChild(row(c.name, String(c.count), () => showCountry(c.name)));
-    main.appendChild(frag);
-  } catch (e) { say("Error: " + e.message); }
+    for (const c of list) frag.appendChild(row({ flag: c.name, label: c.name, sub: String(c.count), g: c.name, onTap: () => showCountry(c.name) }));
+    main.appendChild(frag); markRows();
+  } else if (view.type === "country") {
+    setCrumb(view.name, view.name); q.placeholder = "Filter channels in " + view.name;
+    const list = t ? view.list.filter(c => c.name.toLowerCase().includes(t)) : view.list;
+    say(t ? list.length + " of " + view.list.length + " channels" : view.list.length + " channels");
+    chanRows(list, false);
+  } else if (view.type === "favs") {
+    setCrumb(null, "\u2605 Favorites"); q.placeholder = "Filter favorites";
+    const list = t ? view.list.filter(c => c.name.toLowerCase().includes(t)) : view.list;
+    say(""); chanRows(list, true);
+  } else if (view.type === "hist") {
+    setCrumb(null, "\uD83D\uDD58 History"); q.placeholder = "Filter history";
+    const list = t ? view.list.filter(c => c.name.toLowerCase().includes(t)) : view.list;
+    say(""); chanRows(list, true);
+    if (view.list.length) {
+      const cl = row({ label: "Clear history", onTap: () => { lsSet(HIST_KEY, []); view.list = []; renderView(); } });
+      main.prepend(cl);
+    } else say("Nothing played yet.");
+  } else if (view.type === "search") {
+    setCrumb(null, "Search all channels: " + view.text); q.placeholder = "Countries   (.text = all channels)";
+  }
+}
+function enter(v) {
+  if (view.type === "countries" && v.type !== "countries") { try { history.pushState({ v: 1 }, ""); } catch (e) {} }
+  view = v; q.value = ""; renderView();
+}
+async function showCountries() {
+  view = { type: "countries" }; prevView = null;
+  try { say(""); main.replaceChildren(); allCountries = await backend.countries(); renderView(); }
+  catch (e) { say("Error: " + e.message); }
 }
 async function showCountry(name) {
   try {
-    await loadFavs(); say(name);
-    const list = await backend.channels(name);
-    chanRows(list, false);
-    main.prepend(row("\u2190 All countries", "", showCountries));
+    await loadFavs();
+    const list = (await backend.channels(name)).map(c => Object.assign({}, c, { group: c.group || name }));
+    enter({ type: "country", name, list });
     const f = main.querySelector(".row .n"); if (f) f.focus();
   } catch (e) { say("Error: " + e.message); }
 }
 async function showFavs() {
-  setTab("f");
-  try {
-    const l = await loadFavs();
-    say(l.length ? "Favorites" : "No favorites yet. Tap the star on a channel.");
-    chanRows(l, true);
-  } catch (e) { say("Error: " + e.message); }
-}
-async function search() {
-  const q = $("#q").value.trim(); if (!q) return;
-  try { await loadFavs(); say("Search: " + q); chanRows(await backend.search(q), true); }
+  try { const l = await loadFavs(); enter({ type: "favs", list: l.map(c => Object.assign({}, c)) }); }
   catch (e) { say("Error: " + e.message); }
 }
-$("#go").onclick = search;
-$("#q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
-$("#tCountries").onclick = showCountries; $("#tFavs").onclick = showFavs;
+function showHist() { enter({ type: "hist", list: histGet() }); }
+let searchTimer = null, searchSeq = 0;
+function runGlobal(text) {
+  const mine = ++searchSeq;
+  if (view.type !== "search") prevView = view;
+  view = { type: "search", text };
+  setCrumb(null, "Search all channels: " + text);
+  if (!text) { main.replaceChildren(); say("Type after the dot to search every channel in every country."); return; }
+  say("Searching\u2026");
+  loadFavs().then(() => backend.search(text)).then(list => {
+    if (mine !== searchSeq || view.type !== "search") return;
+    say(list.length ? list.length + " channels" + (list.length >= 500 ? " (first 500)" : "") : "No channel matches \"" + text + "\".");
+    chanRows(list.map(c => Object.assign({}, c)), true);
+  }).catch(e => { if (mine === searchSeq) say("Error: " + e.message); });
+}
+function leaveSearch() {
+  searchSeq++;
+  if (view.type === "search") { view = prevView || { type: "countries" }; prevView = null; }
+}
+q.addEventListener("input", () => {
+  const t = q.value;
+  clearTimeout(searchTimer);
+  if (t.startsWith(".")) { searchTimer = setTimeout(() => runGlobal(t.slice(1).trim()), 250); return; }
+  leaveSearch(); renderView();
+});
+q.addEventListener("keydown", e => { if (e.key === "Enter") q.blur(); });
+$("#bBack").onclick = () => {
+  if (view.type === "search") { q.value = ""; leaveSearch(); renderView(); return; }
+  if (history.state && history.state.v) history.back(); else showCountries();
+};
+$("#bFav").onclick = showFavs;
+$("#bHist").onclick = showHist;
+window.addEventListener("popstate", () => {
+  if (swallowPop) { swallowPop = false; return; }
+  if (playerOpen) { playerOpen = false; teardown(); $("#player").hidden = true; playing = null; setNow(null); return; }
+  if (view.type !== "countries") { q.value = ""; searchSeq++; showCountries(); }
+});
 for (const [id, k] of [["#bPrev", "prev"], ["#bPause", "pause"], ["#bNext", "next"], ["#bStop", "stop"]])
-  $(id).onclick = () => backend.key(k).catch(e => say("Error: " + e.message));
+  $(id).onclick = () => backend.key(k).then(() => { if (k === "stop" && mode === "box") setNow(null); }).catch(e => say("Error: " + e.message));
 
 /* ---------- arrow keys / TV remote ---------- */
 function focusables() {
-  const sel = playerOpen ? "#pstar,#pclose,footer button"
-    : "header input,header button,.tabs button,.row .n,.row .star,footer button";
-  return [...document.querySelectorAll(sel)].filter(e => e.offsetParent !== null || e.closest("footer"));
+  const sel = playerOpen ? "#pstar,#pclose,#bar button"
+    : "header input,header button,#crumb button,.row .n,.row .star,#bar button";
+  return [...document.querySelectorAll(sel)].filter(e => e.offsetParent !== null || e.closest("#bar"));
 }
 document.addEventListener("keydown", e => {
   if (playerOpen && (e.key === "Escape" || e.key === "Backspace")) { e.preventDefault(); closePlayer(); return; }
@@ -310,7 +510,7 @@ document.addEventListener("keydown", e => {
   let best = null, bs = 1e12;
   for (const el of list) {
     if (el === here) continue;
-    const q = el.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+    const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - cx, dy = b.top + b.height / 2 - cy;
     const along = dx * d[0] + dy * d[1];
     if (along <= 2) continue;
     const perp = Math.abs(d[0] ? dy : dx);
@@ -329,120 +529,29 @@ async function detectBox() {
     return !!j && typeof j.channels === "number";
   } catch (e) { return false; }
 }
+async function pollNow() {
+  if (mode !== "box") return;
+  try {
+    const r = await backend.now();
+    if (r && r.playing && r.channel && r.channel.url) {
+      if (!now || now.url !== r.channel.url) setNow(r.channel);
+    } else if (now && Date.now() - lastPlayAt > 6000) setNow(null);
+  } catch (e) {}
+}
 (async () => {
-  box = await detectBox();
+  const box = await detectBox();
   const vlc = !box && vlcPlugin();
-  backend = box ? boxBackend : vlc ? vlcBackend : localBackend;
-  $("#mode").textContent = box ? "Plays on TV box" : vlc ? "Plays in VLC" : "Plays on this device";
-  if (vlc) { $("#bPause").hidden = true; $("#bStop").hidden = true; }
-  showCountries();
-})();
-</script>
-<script>
-/* RELAY patch 1: country search, channel search, flags */
-(function () {
-  if (document.getElementById("qc")) return;   // already applied
-
-  // two search rows: countries first, channels second
-  const st = document.createElement("style");
-  st.textContent = "header{flex-direction:column}header .srch{display:flex;gap:8px}";
-  document.head.appendChild(st);
-  const header = document.querySelector("header");
-  const qc = document.createElement("input");
-  qc.id = "qc"; qc.placeholder = "Search countries"; qc.setAttribute("enterkeyhint", "search");
-  const r1 = document.createElement("div"); r1.className = "srch"; r1.appendChild(qc);
-  const r2 = document.createElement("div"); r2.className = "srch";
-  r2.appendChild(document.getElementById("q")); r2.appendChild(document.getElementById("go"));
-  header.replaceChildren(r1, r2);
-
-  // flags, built from the browser's own country names
-  const ALIASES = {
-    "united states": "US", "usa": "US", "united kingdom": "GB", "uk": "GB", "russia": "RU",
-    "south korea": "KR", "north korea": "KP", "czech republic": "CZ", "czechia": "CZ", "turkey": "TR",
-    "ivory coast": "CI", "cote d'ivoire": "CI", "macedonia": "MK", "north macedonia": "MK",
-    "vietnam": "VN", "laos": "LA", "moldova": "MD", "bolivia": "BO", "venezuela": "VE", "iran": "IR",
-    "syria": "SY", "brunei": "BN", "cape verde": "CV", "palestine": "PS", "kosovo": "XK",
-    "hong kong": "HK", "macau": "MO", "macao": "MO", "taiwan": "TW", "tanzania": "TZ",
-    "democratic republic of the congo": "CD", "republic of the congo": "CG", "congo": "CG",
-    "myanmar": "MM", "burma": "MM", "swaziland": "SZ", "eswatini": "SZ", "east timor": "TL",
-    "timor-leste": "TL", "vatican city": "VA", "holy see": "VA", "curacao": "CW", "reunion": "RE",
-    "bosnia and herzegovina": "BA", "trinidad and tobago": "TT", "gambia": "GM", "the gambia": "GM",
-    "bahamas": "BS", "the bahamas": "BS", "micronesia": "FM", "saint lucia": "LC",
-    "saint kitts and nevis": "KN", "saint vincent and the grenadines": "VC"
-  };
-  let flagMap = null;
-  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u2019/g, "'").trim();
-  function buildFlagMap() {
-    flagMap = {};
-    try {
-      const dn = new Intl.DisplayNames(["en"], { type: "region" });
-      for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
-        const code = String.fromCharCode(a, b);
-        let n; try { n = dn.of(code); } catch (e) { continue; }
-        if (n && n !== code) flagMap[norm(n)] = code;
-      }
-    } catch (e) {}
-    for (const k in ALIASES) flagMap[k] = ALIASES[k];
-  }
-  function flag(name) {
-    if (!flagMap) buildFlagMap();
-    const code = flagMap[norm(name || "")];
-    if (!code) return "\u{1F310}";
-    return String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
-  }
-
-  // country list with live filter
-  let allCountries = [];
-  function renderCountries() {
-    setTab("c");
-    const t = qc.value.trim().toLowerCase();
-    const list = t ? allCountries.filter(c => c.name.toLowerCase().includes(t)) : allCountries;
-    main.replaceChildren();
-    if (!list.length) { say("No country matches."); return; }
-    say("");
-    const frag = document.createDocumentFragment();
-    for (const c of list) frag.appendChild(row(flag(c.name) + " " + c.name, String(c.count), () => showCountry(c.name)));
-    main.appendChild(frag);
-  }
-  window.showCountries = async function () {
-    setTab("c"); say(""); main.replaceChildren();
-    try {
-      allCountries = await backend.countries();
-      if (!allCountries.length) { say("Playlist is still loading. Try again in a moment."); return; }
-      renderCountries();
-    } catch (e) { say("Error: " + e.message); }
-  };
-  window.showCountry = async function (name) {
-    try {
-      await loadFavs(); say(flag(name) + " " + name);
-      const list = await backend.channels(name);
-      chanRows(list, false);
-      main.prepend(row("\u2190 All countries", "", showCountries));
-      const f = main.querySelector(".row .n"); if (f) f.focus();
-    } catch (e) { say("Error: " + e.message); }
-  };
-  window.chanRows = function (list, showGroup) {
-    main.replaceChildren();
-    if (!list.length) { say("Nothing here."); return; }
-    const frag = document.createDocumentFragment();
-    list.forEach((c, i) => {
-      const b = document.createElement("button"); b.className = "star";
-      b.textContent = favs.has(c.url) ? "\u2605" : "\u2606";
-      b.onclick = async e => {
-        e.stopPropagation();
-        const on = favs.has(c.url);
-        await (on ? backend.removeFav(c) : backend.addFav(c));
-        if (on) favs.delete(c.url); else favs.add(c.url);
-        b.textContent = on ? "\u2606" : "\u2605";
-      };
-      frag.appendChild(row(c.name, showGroup ? flag(c.group) + " " + c.group : "", () => play(c, list, i), b));
-    });
-    main.appendChild(frag);
-  };
-
-  document.getElementById("tCountries").onclick = window.showCountries;
-  qc.addEventListener("input", () => { if (allCountries.length) renderCountries(); });
-  qc.addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+  const intent = !box && !vlc && isAndroidBrowser();
+  mode = box ? "box" : vlc ? "vlc" : intent ? "intent" : "local";
+  backend = box ? boxBackend : vlc ? vlcBackend : intent ? intentBackend : localBackend;
+  $("#mode").textContent = box ? "Plays on the TV box" : vlc ? "Plays in VLC" : intent ? "Tap a channel, then choose VLC (or another player)" : "Plays on this device";
+  if (mode === "vlc" || mode === "intent") $("#bPause").hidden = true;
+  now = lsGet(NOW_KEY, null);
+  if (mode === "box") now = null;            // the box tells what is really playing
+  paintNow();
+  await loadFavs().catch(() => {});
+  await showCountries();
+  if (mode === "box") { pollNow(); setInterval(pollNow, 5000); }
 })();
 </script>
 </body>
