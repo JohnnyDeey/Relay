@@ -520,6 +520,28 @@ document.addEventListener("keydown", e => {
   if (best) { e.preventDefault(); best.focus(); best.scrollIntoView({ block: "center" }); }
 });
 
+/* ---------- phone back button (Capacitor app) ---------- */
+(function () {
+  let lastBack = 0;
+  function appBack() {
+    if (playerOpen) { closePlayer(); return; }
+    if (view.type === "search") { q.value = ""; leaveSearch(); renderView(); return; }
+    if (view.type !== "countries") {
+      if (history.state && history.state.v) history.back(); else showCountries();
+      return;
+    }
+    if (q.value) { q.value = ""; renderView(); return; }
+    const t = Date.now();
+    if (t - lastBack < 2000) { try { Capacitor.Plugins.App.exitApp(); } catch (e) {} return; }
+    lastBack = t; say("Press back again to exit");
+    setTimeout(() => { if (msg.textContent === "Press back again to exit") say(""); }, 2000);
+  }
+  try {
+    const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App;
+    if (A && A.addListener) A.addListener("backButton", appBack);
+  } catch (e) {}
+})();
+
 /* ---------- start ---------- */
 async function detectBox() {
   try {
