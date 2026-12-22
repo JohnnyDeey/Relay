@@ -1,1710 +1,340 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RELAY — World Broadcast Tuner</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FFFFFF" id="themeMeta">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RELAY">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
-<link rel="shortcut icon" href="icons/favicon.ico">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>RELAY</title>
 <style>
-  :root {
-    --bg: #FFFFFF; --surface: #F9FBFD; --surface-2: #E8EDF2;
-    --line: #000000; --text: #000000; --muted: #5A6573;
-    --signal: #FF5A1F; --tuned: #0D9488; --danger: #E11D48;
-    --radius: 6px; --focus-ring: #2563EB;
-  }
-  body.dark-theme {
-    --bg: #000000; --surface: #101419; --surface-2: #1B232E;
-    --line: #2D394A; --text: #E8EDF2; --muted: #8E9CAE;
-    --signal: #FF6B35; --tuned: #2DD4BF; --danger: #FB7185;
-    --focus-ring: #38BDF8;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: 'IBM Plex Sans', system-ui, sans-serif;
-    min-height: 100vh; -webkit-tap-highlight-color: transparent;
-    overscroll-behavior: none; transition: background-color 0.2s, color 0.2s;
-  }
-  .mono { font-family: 'IBM Plex Mono', monospace; }
-  button { font-family: inherit; }
-
-  #app {
-    max-width: 1200px; margin: 0 auto; min-height: 100vh;
-    display: flex; flex-direction: column; padding: 0 16px;
-  }
-
-  /* ---- HEADER ---- */
-  header {
-    padding: 16px 0 12px;
-    border-bottom: 2px solid var(--line);
-    position: sticky; top: 0; background: var(--bg); z-index: 5;
-    transition: background-color 0.2s;
-  }
-
-  .header-top {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  }
-
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand .mark {
-    width: 10px; height: 10px; border-radius: 50%; background: var(--signal);
-    box-shadow: 0 0 0 3px rgba(255,90,31,0.2); flex-shrink: 0;
-  }
-  .brand h1 { font-size: 20px; letter-spacing: .12em; margin: 0; font-weight: 700; }
-  .brand .freq { color: var(--muted); font-size: 12px; letter-spacing: .05em; font-weight: 500; }
-
-  /* ---- HEADER RIGHT: search pill + menu btn + theme btn ---- */
-  .header-actions { display: flex; align-items: center; gap: 8px; }
-
-  /* FIX 1: Compact inline search pill in the header */
-  .header-search {
-    display: none; /* shown after load */
-    align-items: center; gap: 8px;
-    background: var(--surface); border: 2px solid var(--line);
-    border-radius: 999px; padding: 7px 14px;
-    transition: width 0.3s;
-  }
-  .header-search input {
-    background: none; border: none; outline: none;
-    color: var(--text); font-size: 14px; width: 180px;
-    font-family: inherit;
-  }
-  @media (max-width: 600px) { .header-search input { width: 110px; } }
-  .header-search input::placeholder { color: var(--muted); }
-  .header-search svg { flex-shrink: 0; color: var(--muted); }
-
-  /* FIX 2: Global search button (magnifier icon) */
-  .icon-header-btn {
-    background: var(--surface); border: 2px solid var(--line);
-    border-radius: var(--radius); color: var(--text);
-    width: 38px; height: 38px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; flex-shrink: 0;
-    transition: background 0.15s, transform 0.1s;
-  }
-  .icon-header-btn:hover, .icon-header-btn:focus-visible { background: var(--surface-2); }
-  .icon-header-btn:active { transform: scale(0.95); }
-  .icon-header-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-
-  .theme-toggle-btn {
-    background: var(--surface); color: var(--text); border: 2px solid var(--line);
-    border-radius: var(--radius); padding: 7px 12px;
-    font-size: 11px; font-weight: 600; cursor: pointer;
-    display: flex; align-items: center; gap: 6px; transition: transform 0.1s;
-    white-space: nowrap;
-  }
-  .theme-toggle-btn:active { transform: scale(0.97); }
-  .theme-toggle-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-
-  .dial {
-    margin-top: 12px; height: 3px; width: 100%;
-    background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 8px);
-    position: relative; border-radius: 2px; overflow: hidden;
-  }
-  .dial .sweep {
-    position: absolute; top: 0; left: 0; height: 100%; width: 30%;
-    background: linear-gradient(90deg, transparent, var(--signal), transparent);
-    animation: sweep 3.2s linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) { .dial .sweep { animation: none; } }
-  @keyframes sweep { from { left: -30%; } to { left: 100%; } }
-
-  /* ---- Search bars ---- */
-  #homeSearches { flex-direction: row; gap: 12px; margin-top: 12px; }
-  
-  .search-bar {
-    display: flex; align-items: center; gap: 10px;
-    background: var(--surface); border: 2px solid var(--line);
-    border-radius: 999px; padding: 9px 16px;
-    max-width: 420px; /* compact — not full width */
-  }
-  .search-bar input {
-    background: none; border: none; outline: none;
-    color: var(--text); font-size: 14px; width: 100%; font-family: inherit;
-    min-width: 0;
-  }
-  .search-bar input::placeholder { color: var(--muted); }
-  .search-bar svg { flex-shrink: 0; color: var(--muted); }
-  .search-bar:focus-within { border-color: var(--focus-ring); }
-
-  /* Brand acts as refresh button */
-  #homeBtn:hover h1 { color: var(--tuned); }
-  #homeBtn:hover .mark { box-shadow: 0 0 0 5px rgba(13,148,136,0.25); }
-  #homeBtn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
-  #homeBtn h1 { transition: color 0.15s; }
-
-  .install-btn {
-    display: none; align-items: center; gap: 8px; margin-top: 10px;
-    background: var(--text); color: var(--bg); border: 2px solid var(--line);
-    border-radius: var(--radius); padding: 10px 16px; font-size: 13px;
-    font-weight: 600; cursor: pointer; width: 100%; justify-content: center;
-  }
-
-  /* ---- BURGER MENU DRAWER (Favourites) ---- */
-  #menuDrawer {
-    position: fixed; top: 0; right: 0; bottom: 0; width: 320px; max-width: 92vw;
-    background: var(--bg); border-left: 2px solid var(--line);
-    z-index: 100; transform: translateX(100%);
-    transition: transform 0.3s ease; overflow-y: auto;
-    padding: 0 0 40px;
-  }
-  #menuDrawer.open { transform: translateX(0); }
-
-  #menuOverlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-    z-index: 99; opacity: 0; pointer-events: none;
-    transition: opacity 0.3s;
-  }
-  #menuOverlay.open { opacity: 1; pointer-events: auto; }
-
-  .drawer-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 20px 20px 16px; border-bottom: 2px solid var(--line);
-    position: sticky; top: 0; background: var(--bg); z-index: 1;
-  }
-  .drawer-title { font-size: 16px; font-weight: 700; letter-spacing: .06em; }
-
-  .fav-country-group { padding: 0 16px; margin-top: 16px; }
-  .fav-country-label {
-    font-size: 11px; font-weight: 700; letter-spacing: .1em;
-    color: var(--muted); text-transform: uppercase;
-    padding: 8px 4px 6px; border-bottom: 1px solid var(--line); margin-bottom: 8px;
-  }
-  .fav-item {
-    display: flex; align-items: center; gap: 12px;
-    padding: 10px 8px; border-radius: var(--radius); cursor: pointer;
-    transition: background 0.15s; tabindex: 0;
-  }
-  .fav-item:hover, .fav-item:focus { background: var(--surface-2); outline: none; }
-  .fav-item:focus-visible { outline: 3px solid var(--focus-ring); }
-  .fav-logo {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: var(--surface-2); border: 2px solid var(--line);
-    display: flex; align-items: center; justify-content: center;
-    overflow: hidden; flex-shrink: 0;
-  }
-  .fav-logo img { width: 100%; height: 100%; object-fit: contain; }
-  .fav-logo .fav-init { font-size: 13px; font-weight: 700; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
-  .fav-name { font-size: 13px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fav-remove {
-    background: none; border: none; color: var(--muted); cursor: pointer;
-    padding: 4px; border-radius: 4px; display: flex; align-items: center;
-    transition: color 0.15s;
-  }
-  .fav-remove:hover { color: var(--danger); }
-  .fav-empty { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; }
-
-  main { flex: 1; padding: 20px 0 48px; }
-
-  .status {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 16px; padding: 80px 20px; color: var(--muted); text-align: center; font-size: 15px;
-  }
-  .status .spinner {
-    width: 32px; height: 32px; border-radius: 50%;
-    border: 3px solid var(--surface-2); border-top-color: var(--signal);
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .section-label {
-    font-size: 11px; letter-spacing: .12em; color: var(--muted);
-    margin: 6px 2px 10px; font-weight: 700; text-transform: uppercase;
-  }
-
-  .pins { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 8px; scrollbar-width: none; }
-  .pins::-webkit-scrollbar { display: none; }
-  .pin {
-    flex-shrink: 0; background: var(--surface); border: 2px solid var(--line);
-    color: var(--text); padding: 8px 16px; border-radius: 999px;
-    font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px;
-    cursor: pointer; transition: background-color 0.1s;
-  }
-  .pin:hover, .pin:focus { background: var(--surface-2); }
-  .pin:active { transform: scale(.97); }
-  .pin:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-  .pin .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tuned); }
-
-  .country-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
-  @media (min-width: 640px) { .country-list { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 960px) { .country-list { grid-template-columns: repeat(3, 1fr); } }
-
-  .country-row {
-    display: flex; align-items: center; justify-content: space-between;
-    background: var(--surface); border: 2px solid var(--line);
-    border-radius: var(--radius); padding: 14px 18px;
-    cursor: pointer; transition: background-color 0.15s, transform 0.1s;
-  }
-  .country-row:hover, .country-row:focus { background: var(--surface-2); transform: translateY(-1px); }
-  .country-row:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-  .country-name { font-size: 15px; font-weight: 600; }
-  .country-meta { display: flex; align-items: center; gap: 12px; }
-  .bars { display: flex; gap: 3px; align-items: flex-end; height: 14px; }
-  .bars span { width: 3px; background: var(--surface-2); border-radius: 1px; }
-  .bars span.on { background: var(--tuned); }
-  .count { font-size: 11px; color: var(--muted); min-width: 52px; text-align: right; font-weight: 500; }
-  .empty { color: var(--muted); text-align: center; padding: 50px 20px; font-size: 14px; }
-
-  .back-row {
-    display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
-    cursor: pointer; background: none; border: none; padding: 0; color: inherit; width: fit-content;
-  }
-  .back-row:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; border-radius: 4px; }
-  .back-row .country-title { font-size: 20px; font-weight: 700; text-align: left; }
-  .back-row .country-sub { font-size: 12px; color: var(--muted); margin-top: 2px; text-align: left; }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
-  @media (min-width: 768px) { .grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 18px; } }
-
-  /* ---- TILE with favourite star ---- */
-  .tile {
-    background: var(--surface); border: 2px solid var(--line);
-    border-radius: var(--radius); padding: 18px 10px 14px;
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-    cursor: pointer; text-align: center; position: relative;
-    transition: background-color 0.15s, transform 0.1s;
-  }
-  .tile:hover, .tile:focus { background: var(--surface-2); transform: translateY(-2px); }
-  .tile:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-
-  /* FIX 3: Favourite star button on tile */
-  .fav-star {
-    position: absolute; top: 6px; right: 6px;
-    background: none; border: none; cursor: pointer; padding: 4px;
-    color: var(--muted); border-radius: 4px;
-    transition: color 0.15s, transform 0.1s;
-    z-index: 2;
-  }
-  .fav-star:hover { color: #FBBF24; transform: scale(1.2); }
-  .fav-star.active { color: #FBBF24; }
-  .fav-star:focus-visible { outline: 3px solid var(--focus-ring); }
-
-  .logo-wrap {
-    width: 68px; height: 68px; border-radius: 50%;
-    background: var(--surface-2); display: flex; align-items: center; justify-content: center;
-    overflow: hidden; border: 2px solid var(--line); flex-shrink: 0;
-  }
-  .logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
-  .logo-wrap .initials { font-size: 18px; font-weight: 700; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
-  .tile-name {
-    font-size: 12px; line-height: 1.4; font-weight: 600;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; word-break: break-word;
-  }
-
-  /* ---- PLAYER OVERLAY ---- */
-  #player-overlay {
-    position: fixed; inset: 0; background: #000;
-    display: none; flex-direction: column; z-index: 50;
-  }
-  #player-overlay.active { display: flex; }
-
-  #video {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    background: #000;
-    /* FIX 6: start with contain, toggled by JS */
-    object-fit: contain;
-  }
-
-  #playerState {
-    position: absolute; inset: 0; display: none;
-    flex-direction: column; align-items: center; justify-content: center;
-    gap: 14px; background: rgba(0,0,0,0.82); color: #ccc;
-    font-size: 14px; text-align: center; padding: 0 30px; z-index: 3; pointer-events: none;
-  }
-  #playerState.show { display: flex; pointer-events: auto; }
-  #playerState button {
-    pointer-events: auto; background: #fff; border: 2px solid #fff; color: #000;
-    padding: 12px 24px; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px;
-  }
-
-  /* ---- PLAYER CONTROLS ---- */
-  #playerControls {
-    position: absolute; bottom: 0; left: 0; right: 0; z-index: 4;
-    background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 70%, transparent 100%);
-    padding: 36px 20px 20px;
-    display: flex; flex-direction: column; gap: 14px;
-    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
-  }
-  #playerControls.hidden { opacity: 0; transform: translateY(6px); pointer-events: none; visibility: hidden; }
-
-  .ctrl-bottom { display: flex; align-items: center; gap: 10px; }
-
-  .ctrl-btn {
-    background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25);
-    color: #fff; border-radius: 8px; width: 42px; height: 42px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; flex-shrink: 0;
-    transition: background 0.15s, transform 0.1s, outline 0.1s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  /* FIX 5: Much more visible focus ring for TV remote navigation */
-  .ctrl-btn:focus { outline: none; }
-  .ctrl-btn:focus-visible,
-  .ctrl-btn.tv-focus {
-    outline: none;
-    background: rgba(255,255,255,0.35);
-    border-color: #FFFFFF;
-    box-shadow: 0 0 0 3px #38BDF8;
-    transform: scale(1.1);
-  }
-  .ctrl-btn:hover { background: rgba(255,255,255,0.25); }
-  .ctrl-btn:active { transform: scale(0.92); }
-
-  #playPauseBtn {
-    width: 54px; height: 54px; background: rgba(255,255,255,0.18);
-    border-radius: 50%; border: 3px solid rgba(255,255,255,0.4);
-  }
-
-  .time-label { font-size: 12px; color: #ccc; font-family: 'IBM Plex Mono', monospace; min-width: 40px; }
-  .progress-wrap {
-    flex: 1; height: 4px; background: rgba(255,255,255,0.2);
-    border-radius: 2px; position: relative; cursor: pointer; overflow: hidden;
-  }
-  #progressBar { height: 100%; width: 0%; background: #FF5A1F; border-radius: 2px; transition: width 0.5s linear; }
-
-  #liveBadge { display: none; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #fff; letter-spacing: .08em; }
-  #liveBadge .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #FF5A1F; animation: livepulse 1.4s ease-in-out infinite; }
-  @keyframes livepulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
-
-  #playerHeader {
-    position: absolute; top: 0; left: 0; right: 0; z-index: 4;
-    display: flex; align-items: center; padding: 12px 16px;
-    background: linear-gradient(to bottom, rgba(0,0,0,0.82) 0%, transparent 100%);
-    transition: opacity 0.35s ease, visibility 0.35s;
-  }
-  #playerHeader.hidden { opacity: 0; pointer-events: none; visibility: hidden; }
-
-  #playerFavBtn { flex-shrink: 0; }
-
-  .icon-btn {
-    background: none; border: none; color: inherit;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; padding: 8px; border-radius: var(--radius);
-  }
-  .icon-btn:hover { background: rgba(255,255,255,0.12); }
-</style>
-</head>
-<body>
-
-<div id="app">
-  <header>
-    <div class="header-top">
-      <button class="brand" id="homeBtn" tabindex="0" aria-label="Refresh app" style="cursor:pointer;background:none;border:none;color:inherit;padding:0;">
-        <span class="mark"></span>
-        <h1>RELAY</h1>
-        <span class="freq mono" id="freqLabel">TUNING…</span>
-      </button>
-      <div class="header-actions">
-        <!-- Three-dot menu button -->
-        <button class="icon-header-btn" id="dotMenuBtn" aria-label="Menu" tabindex="0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
-          </svg>
-        </button>
-
-        <!-- Dropdown -->
-        <div id="dotDropdown" style="
-          display:none; position:fixed; top:60px; right:16px;
-          background:var(--bg); border:2px solid var(--line);
-          border-radius:var(--radius); z-index:999; min-width:200px;
-          box-shadow:0 8px 24px rgba(0,0,0,0.18); overflow-y:auto; max-height:80vh;" role="menu">
-          <button id="themeToggle" aria-label="Toggle theme" style="
-            width:100%; display:flex; align-items:center; gap:12px;
-            padding:14px 18px; background:none; border:none; border-bottom:1px solid var(--line);
-            color:var(--text); font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;">
-            <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <span id="themeText">DARK MODE</span>
-          </button>
-          <button id="menuBtn" aria-label="Favourites" style="
-            width:100%; display:flex; align-items:center; gap:12px;
-            padding:14px 18px; background:none; border:none; border-bottom:1px solid var(--line);
-            color:var(--text); font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-            </svg>
-            <span>Favourites</span>
-          </button>
-          
-          <button id="exitBtn" aria-label="Exit app" style="
-            width:100%; display:flex; align-items:center; gap:12px;
-            padding:14px 18px; background:none; border:none;
-            color:var(--danger); font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-            <span>Exit</span>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="dial"><div class="sweep"></div></div>
-
-    <!-- HOME: two search bars, shown only on countries view -->
-    <div id="homeSearches" style="display:none;">
-      <!-- Search bar 1: filter by country name -->
-      <div class="search-bar" id="searchWrap">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="searchInput" type="text" placeholder="Find a country…" autocomplete="off" spellcheck="false" readonly>
-      </div>
-      <!-- Search bar 2: search any channel by keyword across all countries -->
-      <div class="search-bar" id="channelSearchWrap">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="channelSearchInput" type="text" placeholder="Search any channel, e.g. "action movies"…" autocomplete="off" spellcheck="false" readonly>
-      </div>
-    </div>
-
-    <button id="installBtn" class="install-btn">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Install RELAY PWA
-    </button>
-
-    <!-- GRID view: single channel search, shown only inside a country -->
-    <div class="search-bar" id="gridSearchWrap" style="display:none;">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="gridSearchInput" type="text" placeholder="Search channels…" autocomplete="off" spellcheck="false" readonly>
-    </div>
-  </header>
-
-  <main id="main">
-    <div class="status">
-      <div class="spinner"></div>
-      <div>Scanning global broadcast index…<br><span class="mono" style="opacity:.7;font-size:13px;">iptv-org · index.country.m3u</span></div>
-    </div>
-  </main>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f14;color:#e6edf3;font:16px system-ui,sans-serif}
+header{position:sticky;top:0;background:#111821;padding:10px;display:flex;gap:8px;z-index:2}
+input{flex:1;min-width:0;padding:10px;border-radius:8px;border:1px solid #2a3544;background:#0b0f14;color:inherit;font-size:16px}
+button{border:0;border-radius:8px;padding:10px 14px;background:#1f6feb;color:#fff;font-size:15px;cursor:pointer}
+.tabs{display:flex;gap:8px;padding:8px 10px;align-items:center}
+.tabs button{background:#1b2431}.tabs button.on{background:#1f6feb}
+#mode{margin-left:auto;font-size:13px;color:#8b98a8}
+.row{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid #18212c}
+.row .n{flex:1;word-break:break-word;padding:8px 0;cursor:pointer;border-radius:6px}
+.row small{color:#8b98a8}
+.star{background:none;font-size:22px;padding:4px 8px;color:#e3b341}
+footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px;background:#111821;z-index:11}
+footer button{flex:1;background:#1b2431}
+#msg{padding:8px 14px;color:#8b98a8;min-height:1.2em}
+main{padding-bottom:76px}
+:focus{outline:2px solid #58a6ff;outline-offset:1px}
+.row .n:focus{background:#1b2431}
+#player{position:fixed;top:0;left:0;right:0;bottom:64px;background:#000;z-index:10;display:flex;flex-direction:column}
+#player[hidden]{display:none}
+#player video{flex:1;min-height:0;width:100%;background:#000}
+#pbar{display:flex;gap:8px;align-items:center;padding:10px;background:#111821}
+#ptitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pbar button{background:#1b2431}
+#pstar{color:#e3b341;font-size:20px}
+</style></head><body>
+<header><input id="q" placeholder="Search channels" enterkeyhint="search"><button id="go">Search</button></header>
+<div class="tabs"><button id="tCountries" class="on">Countries</button><button id="tFavs">Favorites</button><span id="mode"></span></div>
+<div id="msg"></div>
+<main></main>
+<footer><button id="bPrev">Prev</button><button id="bPause">Pause</button><button id="bNext">Next</button><button id="bStop">Stop</button></footer>
+<div id="player" hidden>
+  <video id="v" playsinline autoplay controls></video>
+  <div id="pbar"><span id="ptitle"></span><button id="pstar">&#9734;</button><button id="pclose">Close</button></div>
 </div>
-
-<!-- FIX 4: Favourites drawer -->
-<div id="menuOverlay"></div>
-<div id="menuDrawer" role="dialog" aria-label="Favourites">
-  <div class="drawer-header">
-    <span class="drawer-title">★ FAVOURITES</span>
-    <button class="icon-header-btn" id="menuClose" aria-label="Close menu" tabindex="0">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-      </svg>
-    </button>
-  </div>
-  <div id="favContent"></div>
-</div>
-
-<!-- PLAYER OVERLAY -->
-<div id="player-overlay">
-  <video id="video" playsinline></video>
-  <div id="playerState"></div>
-
-  <div id="playerHeader">
-    <button class="ctrl-btn" id="closePlayer" aria-label="Close player" style="width:44px;height:44px;border-radius:50%;flex-shrink:0;">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-      </svg>
-    </button>
-    <div style="flex:1;overflow:hidden;padding-left:10px;">
-      <div class="mono" id="pname" style="font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
-      <div id="pcountry" style="font-size:12px;color:#8E9CAE;margin-top:2px;"></div>
-    </div>
-    <button class="ctrl-btn" id="reloadStreamBtn" aria-label="Refresh stream" tabindex="0" style="width:44px;height:44px;border-radius:50%;flex-shrink:0;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <polyline points="23 4 23 10 17 10"/>
-        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-      </svg>
-    </button>
-  </div>
-
-  <div id="playerControls">
-    <div class="ctrl-bottom">
-      <button class="ctrl-btn" id="prevBtn" aria-label="Previous channel" tabindex="0">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="4" x2="5" y2="20"/>
-        </svg>
-      </button>
-      <button class="ctrl-btn" id="playPauseBtn" aria-label="Play or pause" tabindex="0">
-        <svg id="ppIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
-        </svg>
-      </button>
-
-      <div id="liveBadge"><span class="live-dot"></span>LIVE</div>
-      <div class="progress-wrap" id="progressWrap" style="display:none;"><div id="progressBar"></div></div>
-      <span class="time-label" id="timeLabel"></span>
-
-      <button class="ctrl-btn" id="nextBtn" aria-label="Next channel" tabindex="0">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="4" x2="19" y2="20"/>
-        </svg>
-      </button>
-      <button class="ctrl-btn" id="muteBtn" aria-label="Toggle mute" tabindex="0">
-        <svg id="muteIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-        </svg>
-      </button>
-
-      <button class="ctrl-btn" id="playerFavBtn" aria-label="Bookmark channel" tabindex="0">
-        <svg id="playerFavIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-        </svg>
-      </button>
-
-      <button class="ctrl-btn" id="fsBtn" aria-label="Toggle fullscreen" tabindex="0">
-        <svg id="fsIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-</div>
-
 <script>
 const M3U_URL = "https://iptv-org.github.io/iptv/index.country.m3u";
-const DEFAULT_PINS = ["Nigeria", "Spain", "United Kingdom", "Japan"];
-function loadPins() { try { return JSON.parse(localStorage.getItem('relay_pins') || 'null') || DEFAULT_PINS; } catch { return DEFAULT_PINS; } }
-function savePins(pins) { localStorage.setItem('relay_pins', JSON.stringify(pins)); }
-let PINS = loadPins();
+const HLS_URL = "https://cdn.jsdelivr.net/npm/hls.js@1";
+const FAVS_KEY = "relay2_favs";
+const $ = s => document.querySelector(s);
+const main = document.querySelector("main"), msg = $("#msg");
+let box = false;
+let backend = null;
+let favs = new Set();
+let cur = { list: [], i: -1 };
 
-let byCountry = {};
-let countryNames = [];
-let currentView = "loading";
-let currentCountry = null;
-let currentChannelIdx = null;
+function say(t) { msg.textContent = t; }
+function post(o) { return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }; }
 
-/* ---- FIX 3+4: Favourites stored in localStorage ---- */
-function loadFavs() {
-  try { return JSON.parse(localStorage.getItem('relay_favs') || '[]'); } catch { return []; }
+/* ---------- backend 1: TV box (page served by channels.py) ---------- */
+async function bapi(p, o) {
+  const r = await fetch(p, o);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
 }
-function saveFavs(favs) {
-  localStorage.setItem('relay_favs', JSON.stringify(favs));
-}
-/* ---- My Channels (custom streams) ---- */
-const MY_CHANNELS_KEY = 'relay_my_channels';
-const MY_COUNTRY = '⭐ My Channels';
-function loadMyChannels() { try { return JSON.parse(localStorage.getItem(MY_CHANNELS_KEY) || '[]'); } catch { return []; } }
-function saveMyChannels(chs) { localStorage.setItem(MY_CHANNELS_KEY, JSON.stringify(chs)); byCountry[MY_COUNTRY] = chs; }
-function initMyChannels() { byCountry[MY_COUNTRY] = loadMyChannels(); if (!countryNames.includes(MY_COUNTRY)) countryNames.unshift(MY_COUNTRY); }
+const boxBackend = {
+  countries: () => bapi("/api/countries"),
+  channels: c => bapi("/api/channels?country=" + encodeURIComponent(c)),
+  search: q => bapi("/api/search?q=" + encodeURIComponent(q) + "&limit=200"),
+  favs: () => bapi("/api/favs"),
+  addFav: c => bapi("/api/favs/add", post({ url: c.url })),
+  removeFav: c => bapi("/api/favs/remove", post({ url: c.url })),
+  play: async c => { await bapi("/api/play", post({ url: c.url })); say("Playing on TV: " + c.name); },
+  key: k => bapi("/api/key", post({ key: k }))
+};
 
-/* ---- Hidden Channels ---- */
-function loadHidden() { try { return JSON.parse(localStorage.getItem('relay_hidden') || '{}'); } catch { return {}; } }
-function saveHidden(h) { localStorage.setItem('relay_hidden', JSON.stringify(h)); }
-function isHidden(country, name) { const h = loadHidden(); return !!(h[country] && h[country].includes(name)); }
-function toggleHidden(country, name) {
-  const h = loadHidden();
-  if (!h[country]) h[country] = [];
-  const idx = h[country].indexOf(name);
-  if (idx >= 0) h[country].splice(idx, 1);
-  else h[country].push(name);
-  saveHidden(h);
-}
-function countHidden(country) { const h = loadHidden(); return (h[country] || []).length; }
-
-function isFav(country, name) {
-  return loadFavs().some(f => f.country === country && f.name === name);
-}
-function toggleFav(ch, country) {
-  let favs = loadFavs();
-  const idx = favs.findIndex(f => f.country === country && f.name === ch.name);
-  if (idx >= 0) { favs.splice(idx, 1); }
-  else { favs.push({ country, name: ch.name, logo: ch.logo, url: ch.url }); }
-  saveFavs(favs);
-}
-
-const mainEl            = document.getElementById('main');
-const freqLabel         = document.getElementById('freqLabel');
-const homeSearches      = document.getElementById('homeSearches');
-const searchInput       = document.getElementById('searchInput');         // country filter
-const channelSearchInput= document.getElementById('channelSearchInput'); // global channel search
-const gridSearchWrap    = document.getElementById('gridSearchWrap');
-const gridSearchInput   = document.getElementById('gridSearchInput');     // in-country search
-const themeToggle       = document.getElementById('themeToggle');
-const themeIcon         = document.getElementById('themeIcon');
-const themeText         = document.getElementById('themeText');
-const themeMeta         = document.getElementById('themeMeta');
-const homeBtn           = document.getElementById('homeBtn');
-
-/* ---- Theme ---- */
-function initTheme() {
-  const stored = localStorage.getItem('relay_theme');
-  if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) enableDarkMode();
-  else enableLightMode();
-}
-function enableDarkMode() {
-  document.body.classList.add('dark-theme');
-  themeText.textContent = "LIGHT"; themeMeta.setAttribute('content', '#000000');
-  themeIcon.innerHTML = `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>`;
-  localStorage.setItem('relay_theme', 'dark');
-}
-function enableLightMode() {
-  document.body.classList.remove('dark-theme');
-  themeText.textContent = "DARK"; themeMeta.setAttribute('content', '#FFFFFF');
-  themeIcon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
-  localStorage.setItem('relay_theme', 'light');
-}
-themeToggle.addEventListener('click', () => document.body.classList.contains('dark-theme') ? enableLightMode() : enableDarkMode());
-
-/* ---- RELAY logo → always goes home ---- */
-homeBtn.addEventListener('click', async () => {
-  if ('serviceWorker' in navigator) {
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (reg) { await reg.update(); reg.waiting?.postMessage({ type: 'SKIP_WAITING' }); }
-  }
-  location.reload(true);
-});
-homeBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.reload(true); } });
-
-/* ---- FIX 4: Burger menu / Favourites drawer ---- */
-const menuDrawer  = document.getElementById('menuDrawer');
-const menuOverlay = document.getElementById('menuOverlay');
-const menuBtn     = document.getElementById('menuBtn');
-const menuClose   = document.getElementById('menuClose');
-const dotMenuBtn  = document.getElementById('dotMenuBtn');
-const dotDropdown = document.getElementById('dotDropdown');
-
-// Three-dot dropdown open/close
-dotMenuBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const isOpen = dotDropdown.style.display === 'block';
-  dotDropdown.style.display = isOpen ? 'none' : 'block';
-  if (!isOpen) {
-    // Focus first item in dropdown for D-pad nav
-    setTimeout(() => {
-      const first = dotDropdown.querySelector('button, label');
-      if (first) first.focus();
-    }, 50);
-  }
-});
-
-// D-pad up/down navigation inside dropdown
-dotDropdown.addEventListener('keydown', e => {
-  const items = [...dotDropdown.querySelectorAll('button, label')];
-  const idx = items.indexOf(document.activeElement);
-  let next = null;
-  if (e.keyCode === 40 || e.keyCode === 39) { // down or right
-    e.preventDefault();
-    next = items[idx + 1] || items[0];
-  }
-  if (e.keyCode === 38 || e.keyCode === 37) { // up or left
-    e.preventDefault();
-    next = items[idx - 1] || items[items.length - 1];
-  }
-  if (next) {
-    next.focus();
-    next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-  if (e.keyCode === 27 || e.keyCode === 4) { // escape or back
-    e.preventDefault();
-    dotDropdown.style.display = 'none';
-    dotMenuBtn.focus();
-  }
-  e.stopPropagation();
-});
-// Close dropdown when clicking anywhere outside
-document.addEventListener('click', () => { dotDropdown.style.display = 'none'; });
-// Close dropdown when menu or theme is selected
-menuBtn.addEventListener('click', () => { dotDropdown.style.display = 'none'; });
-themeToggle.addEventListener('click', () => { dotDropdown.style.display = 'none'; });
-// Export and Import removed
-
-// Import
-// Export and Import removed
-
-document.getElementById('exitBtn').addEventListener('click', () => {
-  dotDropdown.style.display = 'none';
-  // Try PWA/WebView close first, fallback to blank page
-  if (window.history.length > 1) {
-    window.close();
-    // If window.close() is blocked by browser, navigate away
-    setTimeout(() => { window.location.replace('about:blank'); }, 300);
-  } else {
-    window.close();
-  }
-});
-
-function openMenu() {
-  renderFavDrawer();
-  menuDrawer.classList.add('open');
-  menuOverlay.classList.add('open');
-  menuClose.focus();
-}
-function closeMenu() {
-  menuDrawer.classList.remove('open');
-  menuOverlay.classList.remove('open');
-  menuBtn.focus();
-}
-menuBtn.addEventListener('click', openMenu);
-menuClose.addEventListener('click', closeMenu);
-menuOverlay.addEventListener('click', closeMenu);
-menuBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMenu(); } });
-menuClose.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeMenu(); } });
-
-function renderFavDrawer() {
-  const favs = loadFavs();
-  const favContent = document.getElementById('favContent');
-  if (favs.length === 0) {
-    favContent.innerHTML = `<div class="fav-empty">No favourites yet.<br><br>Browse channels and tap the <strong>★</strong> on any channel tile to save it here.</div>`;
-    return;
-  }
-  // Group by country
-  const grouped = {};
-  for (const f of favs) {
-    if (!grouped[f.country]) grouped[f.country] = [];
-    grouped[f.country].push(f);
-  }
-  favContent.innerHTML = Object.keys(grouped).sort().map(country => `
-    <div class="fav-country-group">
-      <div class="fav-country-label">${escapeHtml(country)}</div>
-      ${grouped[country].map(f => `
-        <div class="fav-item" tabindex="0" data-country="${escapeHtml(f.country)}" data-name="${escapeHtml(f.name)}" role="button" aria-label="Play ${escapeHtml(f.name)}">
-          <div class="fav-logo">
-            ${f.logo ? `<img src="${escapeHtml(f.logo)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=fav-init>${initials(f.name)}</span>'">` : `<span class="fav-init">${initials(f.name)}</span>`}
-          </div>
-          <span class="fav-name">${escapeHtml(f.name)}</span>
-          <button class="fav-remove" data-country="${escapeHtml(f.country)}" data-name="${escapeHtml(f.name)}" aria-label="Remove ${escapeHtml(f.name)} from favourites" tabindex="0">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>`).join('')}
-    </div>`).join('');
-
-  // Wire fav item clicks — find original channel and play it
-  favContent.querySelectorAll('.fav-item').forEach(el => {
-    const playFav = () => {
-      const country = el.getAttribute('data-country');
-      const name = el.getAttribute('data-name');
-      const channels = byCountry[country] || [];
-      const idx = channels.findIndex(ch => ch.name === name);
-      if (idx >= 0) { closeMenu(); playChannel(country, idx); }
-    };
-    el.addEventListener('click', (e) => { if (!e.target.closest('.fav-remove')) playFav(); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.target.closest('.fav-remove')) playFav(); } });
-  });
-
-  favContent.querySelectorAll('.fav-remove').forEach(btn => {
-    const remove = (e) => {
-      e.stopPropagation();
-      const country = btn.getAttribute('data-country');
-      const name = btn.getAttribute('data-name');
-      let favs = loadFavs();
-      favs = favs.filter(f => !(f.country === country && f.name === name));
-      saveFavs(favs);
-      renderFavDrawer();
-      // update star in grid if visible
-      document.querySelectorAll('.fav-star').forEach(star => {
-        if (star.getAttribute('data-country') === country && star.getAttribute('data-name') === name) {
-          star.classList.remove('active');
-          star.setAttribute('aria-pressed', 'false');
-        }
-      });
-    };
-    btn.addEventListener('click', remove);
-    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remove(e); } });
-  });
-}
-
-/* ---- Helpers ---- */
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function initials(name) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  if (!w.length) return '?';
-  if (w.length === 1) return w[0].slice(0,2).toUpperCase();
-  return (w[0][0] + w[1][0]).toUpperCase();
-}
+/* ---------- backend 2: this device (playlist read in the browser) ---------- */
 function parseM3U(text) {
-  const lines = text.split('\n'), channels = [];
-  let pending = null;
-  for (const raw of lines) {
+  const by = {}, all = [];
+  let name = "", group = "";
+  for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    if (line.startsWith('#EXTINF')) {
-      pending = {
-        logo: (line.match(/tvg-logo="([^"]*)"/) || [])[1] || '',
-        country: (line.match(/group-title="([^"]*)"/) || [])[1] || 'Unsorted',
-        name: ((line.match(/,(.*)$/) || [])[1] || 'Unnamed').trim()
-      };
-    } else if (line && !line.startsWith('#') && pending) {
-      pending.url = line; channels.push(pending); pending = null;
-    }
-  }
-  return channels;
-}
-
-/* ---- Routing ---- */
-function navigateTo(viewName, params = {}) {
-  currentView = viewName;
-  window.history.pushState({ view: viewName, ...params }, '');
-}
-window.addEventListener('popstate', event => {
-  const s = event.state;
-  if (!s || s.view === 'countries') showCountriesView(false);
-  else if (s.view === 'grid') openCountry(s.country, false);
-  else if (s.view === 'player') playChannel(s.country, s.channelIdx, false);
-});
-
-/* ---- FIX 5: TV D-pad spatial focus management ---- */
-// All focusable elements in the app shell get TV-friendly focus
-const TV_FOCUSABLE = 'button[tabindex="0"], .country-row, .tile, .pin, .fav-item, input';
-let tvNavActive = false;
-
-// All focusable selectors for spatial nav
-// Returns all visible focusable elements excluding sub-buttons inside tiles
-function getFocusables() {
-  // Always include these specific elements
-  const specific = [
-    '#homeBtn', '#dotMenuBtn', '#searchInput', '#channelSearchInput',
-    '#gridSearchInput', '#backBtn', '#hideDeadBtn', '#showHiddenBtn', '#addChBtn'
-  ].map(s => document.querySelector(s)).filter(Boolean);
-
-  // Dynamic elements rendered into main
-  const dynamic = [...document.querySelectorAll(
-    '#main .country-row, #main .tile, #main .pin, #main .fav-item'
-  )];
-
-  const all = [...specific, ...dynamic];
-
-  return all.filter(el => {
-    const r = el.getBoundingClientRect();
-    const style = window.getComputedStyle(el);
-    return r.width > 0 && r.height > 0
-      && style.display !== 'none'
-      && style.visibility !== 'hidden'
-      && style.opacity !== '0';
-  });
-}
-
-function spatialNav(dir) {
-  const all = getFocusables();
-  if (!all.length) return;
-
-  const focused = document.activeElement;
-
-  // Nothing focused yet — focus first item only on down
-  if (!focused || !all.includes(focused)) {
-    if (dir === 'down' || dir === 'right') {
-      all[0].focus();
-      all[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-    return;
-  }
-
-  const fr = focused.getBoundingClientRect();
-  const fCx = fr.left + fr.width / 2;
-  const fCy = fr.top + fr.height / 2;
-
-  // For left/right — only consider elements on roughly the same row
-  // For up/down — only consider elements in roughly the same column area
-  const ROW_THRESHOLD  = fr.height * 1.2;  // elements within 1.2x height = same row
-  const COL_THRESHOLD  = fr.width  * 3;    // elements within 3x width = same column zone
-
-  let best = null;
-  let bestScore = Infinity;
-
-  for (const el of all) {
-    if (el === focused) continue;
-    const r  = el.getBoundingClientRect();
-    const cx = r.left + r.width  / 2;
-    const cy = r.top  + r.height / 2;
-    const dx = cx - fCx;
-    const dy = cy - fCy;
-
-    let primary   = 0;
-    let secondary = 0;
-    let valid     = false;
-
-    if (dir === 'right') {
-      // Must be to the right AND on roughly the same row
-      if (dx > 5 && Math.abs(dy) < ROW_THRESHOLD) {
-        valid = true; primary = dx; secondary = Math.abs(dy);
+    if (!line) continue;
+    if (line.startsWith("#EXTINF")) {
+      const m = line.match(/group-title="([^"]*)"/);
+      group = m ? m[1].trim() : "";
+      const attrs = [...line.matchAll(/[\w-]+="[^"]*"/g)];
+      const last = attrs.length ? attrs[attrs.length - 1] : null;
+      const i = line.indexOf(",", last ? last.index + last[0].length : 0);
+      name = i >= 0 ? line.slice(i + 1).trim() : "";
+    } else if (line[0] !== "#") {
+      if (/^https?:\/\//i.test(line) && name) {
+        const g = group || "Other";
+        const c = { name, url: line, group: g };
+        (by[g] = by[g] || []).push(c);
+        all.push(c);
       }
-    } else if (dir === 'left') {
-      // Must be to the left AND on roughly the same row
-      if (dx < -5 && Math.abs(dy) < ROW_THRESHOLD) {
-        valid = true; primary = -dx; secondary = Math.abs(dy);
-      }
-    } else if (dir === 'down') {
-      // Must be below AND not too far horizontally
-      if (dy > 5 && Math.abs(dx) < COL_THRESHOLD) {
-        valid = true; primary = dy; secondary = Math.abs(dx);
-      }
-    } else if (dir === 'up') {
-      // Must be above AND not too far horizontally
-      if (dy < -5 && Math.abs(dx) < COL_THRESHOLD) {
-        valid = true; primary = -dy; secondary = Math.abs(dx);
-      }
+      name = ""; group = "";
     }
-
-    if (!valid) continue;
-
-    // Lower score = better candidate
-    const score = primary + secondary * 2;
-    if (score < bestScore) { bestScore = score; best = el; }
   }
-
-  // Only move if something valid was found — otherwise STAY STILL
-  if (best) {
-    best.focus();
-    best.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-  // If best is null — do nothing, remote stays on current element
+  for (const g of Object.keys(by)) by[g].sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
+  const countries = Object.keys(by).sort((a, b) => a.localeCompare(b))
+    .map(k => ({ name: k, count: by[k].length }));
+  return { by, all, countries };
 }
-
-window.addEventListener('keydown', e => {
-  if ([37,38,39,40].includes(e.keyCode)) tvNavActive = true;
-
-  // Global back handling — layered, never exits app
-  const backKeys = [4, 27];
-  if (backKeys.includes(e.keyCode) || e.key === 'GoBack') {
-    e.preventDefault();
-
-    // Layer 1 — close player if open
-    if (document.getElementById('player-overlay').classList.contains('active')) {
-      closePlayer();
-
-    // Layer 2 — close dropdown if open
-    } else if (dotDropdown.style.display === 'block') {
-      dotDropdown.style.display = 'none';
-      dotMenuBtn.focus();
-
-    // Layer 3 — close favourites drawer if open
-    } else if (menuDrawer.classList.contains('open')) {
-      closeMenu();
-
-    // Layer 4 — go back from grid to countries
-    } else if (currentView === 'grid') {
-      window.history.back();
-
-    // Layer 5 — go back from global search to countries
-    } else if (currentView === 'global-search') {
-      showCountriesView();
-
-    // Layer 6 — already on home, do nothing — never exit
-    } else {
-      // Stay on home, just refocus first element
-      const all = getFocusables();
-      if (all.length) all[0].focus();
+function readLocalFavs() { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch (e) { return []; } }
+function writeLocalFavs(l) { try { localStorage.setItem(FAVS_KEY, JSON.stringify(l)); } catch (e) {} }
+let hls = null, playerOpen = false, playing = null;
+const localBackend = {
+  data: null,
+  async load() {
+    if (this.data) return this.data;
+    say("Loading channels\u2026");
+    const r = await fetch(M3U_URL);
+    if (!r.ok) throw new Error("Playlist HTTP " + r.status);
+    this.data = parseM3U(await r.text());
+    say("");
+    return this.data;
+  },
+  async countries() { return (await this.load()).countries; },
+  async channels(c) { return (await this.load()).by[c] || []; },
+  async search(q) {
+    const t = q.toLowerCase(), d = await this.load();
+    return d.all.filter(c => c.name.toLowerCase().includes(t))
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).slice(0, 200);
+  },
+  async favs() { return readLocalFavs(); },
+  async addFav(c) { const l = readLocalFavs(); if (!l.some(x => x.url === c.url)) l.push({ name: c.name, url: c.url, group: c.group }); writeLocalFavs(l); },
+  async removeFav(c) { writeLocalFavs(readLocalFavs().filter(x => x.url !== c.url)); },
+  async play(c) { await openPlayer(c); },
+  async key(k) {
+    const v = $("#v");
+    if (k === "pause") { if (v.paused) v.play().catch(() => {}); else v.pause(); }
+    else if (k === "stop") closePlayer();
+    else if (k === "next" || k === "prev") {
+      if (cur.i < 0 || !cur.list.length) return;
+      const j = cur.i + (k === "next" ? 1 : -1);
+      if (j < 0 || j >= cur.list.length) return;
+      cur.i = j; await openPlayer(cur.list[j]);
     }
-    return;
   }
+};
 
-  // Player controls keyboard
-  if (document.getElementById('player-overlay').classList.contains('active')) {
-    showControls();
-    switch (e.keyCode) {
-      case 179: case 32: e.preventDefault(); video.paused ? video.play().catch(()=>{}) : video.pause(); break;
-      case 415: e.preventDefault(); video.play().catch(()=>{}); break;
-      case 19:  e.preventDefault(); video.pause(); break;
-      case 412: if (!isLiveStream()) { e.preventDefault(); video.currentTime = Math.max(0, video.currentTime-10); } break;
-      case 417: if (!isLiveStream()) { e.preventDefault(); video.currentTime = Math.min(video.duration, video.currentTime+10); } break;
-      case 173: case 77: video.muted = !video.muted; muteIcon.innerHTML = video.muted ? MUTED_SVG : UNMUTED_SVG; break;
-    }
-    // D-pad between player buttons
-    if ([37,38,39,40].includes(e.keyCode) && controlsVisible) {
-      e.preventDefault();
-      const btns = [...document.querySelectorAll('#playerControls .ctrl-btn, #playerHeader .ctrl-btn')].filter(b => !b.closest('[style*="visibility: hidden"]'));
-      const focused = document.activeElement;
-      const idx = btns.indexOf(focused);
-      if (e.keyCode === 39 || e.keyCode === 40) { (btns[idx+1] || btns[0]).focus(); }
-      else { (btns[idx-1] || btns[btns.length-1]).focus(); }
-    }
-    return;
-  }
-
-  // Spatial D-pad navigation in main UI
-  if ([37,38,39,40].includes(e.keyCode)) {
-    e.preventDefault();
-    const dirMap = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
-    spatialNav(dirMap[e.keyCode]);
-    return;
-  }
-
-  // Enter / OK fires focused element
-  if (e.keyCode === 13 || e.key === 'Enter') {
-    const focused = document.activeElement;
-    if (!focused || focused === document.body) return;
-    e.preventDefault();
-
-    // Search input — remove readonly to open keyboard
-    if (focused.tagName === 'INPUT') {
-      focused.removeAttribute('readonly');
-      focused.focus();
-      return;
-    }
-
-    // Three-dot menu — open dropdown and focus first item
-    if (focused.id === 'dotMenuBtn') {
-      dotDropdown.style.display = 'block';
-      setTimeout(() => {
-        const first = dotDropdown.querySelector('button');
-        if (first) first.focus();
-      }, 50);
-      return;
-    }
-
-    focused.click();
-  }
-});
-
-window.addEventListener('mousemove', () => { tvNavActive = false; });
-
-/* ---- Load playlist ---- */
-async function loadPlaylist() {
+/* ---------- backend 3: RELAY phone app (Capacitor), stream handed to VLC ---------- */
+function vlcPlugin() {
   try {
-    const res = await fetch(M3U_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    const channels = parseM3U(text);
-    if (!channels.length) throw new Error('Empty');
-    byCountry = {};
-    for (const ch of channels) {
-      const key = ch.country || 'Unsorted';
-      if (!byCountry[key]) byCountry[key] = [];
-      byCountry[key].push(ch);
+    const C = window.Capacitor;
+    if (C && C.isNativePlatform && C.isNativePlatform()) {
+      if (C.Plugins && C.Plugins.VlcLauncher) return C.Plugins.VlcLauncher;
+      if (C.registerPlugin) return C.registerPlugin("VlcLauncher");
     }
-    countryNames = Object.keys(byCountry).sort((a,b) => a.localeCompare(b));
-    initMyChannels();
-    freqLabel.textContent = (countryNames.length - 1) + ' COUNTRIES · ' + channels.length + ' SIGNALS';
-    window.history.replaceState({ view: 'countries' }, '');
-    showCountriesView(false);
-  } catch (err) {
-    currentView = 'error';
-    freqLabel.textContent = 'NO SIGNAL';
-    mainEl.innerHTML = `<div class="status">
-      <div style="color:var(--danger);font-size:32px;font-weight:bold;">⚠</div>
-      <div>Couldn't tune to the broadcast index.<br>Check your connection.</div>
-      <button onclick="location.reload()" style="margin-top:20px;background:var(--surface);border:2px solid var(--line);color:var(--text);padding:12px 24px;border-radius:var(--radius);font-weight:700;cursor:pointer;">RESCAN BAND</button>
-    </div>`;
+  } catch (e) {}
+  return null;
+}
+const vlcBackend = Object.assign(Object.create(localBackend), {
+  async play(c) {
+    try {
+      await vlcPlugin().play({ url: c.url, title: c.name });
+      say("Playing in VLC: " + c.name);
+    } catch (e) {
+      if (String(e && (e.message || e)).includes("VLC_NOT_INSTALLED"))
+        say("VLC is not installed. Install VLC from the Play Store, then tap the channel again.");
+      else say("Could not open VLC: " + (e && e.message || e));
+    }
+  },
+  async key(k) {
+    if (k !== "next" && k !== "prev") return;
+    if (cur.i < 0 || !cur.list.length) return;
+    const j = cur.i + (k === "next" ? 1 : -1);
+    if (j < 0 || j >= cur.list.length) return;
+    cur.i = j; await this.play(cur.list[j]);
   }
-}
+});
 
-function maxCount() { return Math.max(...countryNames.map(c => byCountry[c].length), 1); }
-
-function barsHtml(count, max) {
-  const levels = 5, filled = Math.max(1, Math.round((count/max)*levels));
-  let h = '<div class="bars">';
-  for (let i=0;i<levels;i++) h += `<span class="${i<filled?'on':''}" style="height:${4+i*2.5}px;"></span>`;
-  return h + '</div>';
-}
-
-function showCountriesView(push = true) {
-  if (push) navigateTo('countries');
-  currentView = 'countries';
-  closePlayerOverlayOnly();
-  homeSearches.style.display = 'flex';
-  gridSearchWrap.style.display = 'none';
-  // values preserved — user clears manually
-  renderCountries('');
-}
-
-function renderCountries(filter) {
-  const max = maxCount(), lc = filter.trim().toLowerCase();
-  const list = lc ? countryNames.filter(c => c.toLowerCase().includes(lc)) : countryNames;
-  let pins = '';
-  if (!lc) {
-    const vp = PINS.filter(p => byCountry[p]);
-    if (vp.length) pins = `<div class="section-label">QUICK TUNE</div><div class="pins">${vp.map(p=>`<div class="pin" data-country="${escapeHtml(p)}" tabindex="0"><span class="dot"></span>${escapeHtml(p)}</div>`).join('')}</div>`;
-  }
-  const rows = list.map(c => {
-    const n = byCountry[c].length;
-    return `<div class="country-row" data-country="${escapeHtml(c)}" tabindex="0" role="button" aria-label="${escapeHtml(c)}">
-      <span class="country-name">${escapeHtml(c)}</span>
-      <span class="country-meta">${barsHtml(n,max)}<span class="count mono">${n} sig.</span></span>
-    </div>`;
-  }).join('');
-  mainEl.innerHTML = `${pins}<div class="section-label">${lc?'MATCHES':'ALL COUNTRIES'}</div>
-    <div class="country-list">${rows||'<div class="empty">No matches found.</div>'}</div>`;
-  mainEl.querySelectorAll('.country-row, .pin').forEach(el => {
-    const country = el.getAttribute('data-country');
-    const action = () => openCountry(country);
-    el.addEventListener('click', action);
-    el.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();action();} });
-    // Right-click or long-press to pin/unpin from Quick Tune
-    const pinAction = (e) => {
-      e.preventDefault();
-      const isPinned = PINS.includes(country);
-      if (isPinned) {
-        PINS = PINS.filter(p => p !== country);
-      } else {
-        PINS = [...PINS, country];
-      }
-      savePins(PINS);
-      renderCountries(searchInput.value);
-    };
-    el.addEventListener('contextmenu', pinAction);
-    let pressTimer;
-    el.addEventListener('touchstart', () => { pressTimer = setTimeout(pinAction, 600); });
-    el.addEventListener('touchend', () => clearTimeout(pressTimer));
+/* ---------- in-page player (plain browser only) ---------- */
+function loadHlsLib() {
+  if (window.Hls) return Promise.resolve();
+  return new Promise((ok, bad) => {
+    const s = document.createElement("script");
+    s.src = HLS_URL; s.onload = ok; s.onerror = () => bad(new Error("Could not load the video library"));
+    document.head.appendChild(s);
   });
 }
-
-function openCountry(country, push = true) {
-  if (push) navigateTo('grid', { country });
-  currentCountry = country; currentView = 'grid';
-  closePlayerOverlayOnly();
-  // hide home searches, show single grid channel search
-  homeSearches.style.display = 'none';
-  gridSearchWrap.style.display = 'flex';
-  if (gridSearchInput.placeholder !== 'Search channels in ' + country + '…') {
-    gridSearchInput.value = '';
-  }
-  gridSearchInput.placeholder = 'Search channels in ' + country + '…';
-  const all = byCountry[country] || [];
-  mainEl.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
-      <!-- Back button + country name -->
-      <button class="back-row" id="backBtn" tabindex="0" aria-label="Back to countries" style="margin-bottom:0;flex-shrink:0;">
-        <div class="icon-btn" style="border:2px solid var(--line);display:inline-flex;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-        </div>
-        <div><div class="country-title">${escapeHtml(country)}</div><div class="country-sub mono" id="gridSub">${all.length} broadcast signals</div></div>
-      </button>
-
-      <!-- Spacer pushes icons to the right -->
-      <div style="flex:1;"></div>
-
-      <!-- Hide dead toggle: ⚠ + eye icon -->
-      <button id="hideDeadBtn" tabindex="0" aria-label="Toggle dead channels" style="background:none;border:2px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;display:flex;align-items:center;gap:5px;color:var(--muted);">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-        <svg id="eyeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
-
-      <!-- Show hidden channels toggle -->
-      <button id="showHiddenBtn" tabindex="0" aria-label="Show hidden channels" style="display:none;background:none;border:2px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;display:none;align-items:center;gap:5px;color:var(--muted);">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-          <line x1="1" y1="1" x2="23" y2="23"/>
-        </svg>
-        <span id="showHiddenCount">0</span>
-      </button>
-      <!-- Add channel + icon (My Channels only, injected by JS) -->
-      <div id="addChSlot"></div>
-    </div>
-    </button>
-    <div class="grid" id="channelGrid"></div>`;
-  let hideDead = false;
-  document.getElementById('hideDeadBtn')?.addEventListener('click', () => {
-    hideDead = !hideDead;
-    const eyeIcon = document.getElementById('eyeIcon');
-    const hideBtn = document.getElementById('hideDeadBtn');
-    hideBtn.style.borderColor = hideDead ? 'var(--signal)' : 'var(--line)';
-    // eye-off icon when hiding dead, eye-on when showing all
-    eyeIcon.innerHTML = hideDead
-      ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`
-      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
-    renderGrid(gridSearchInput.value, hideDead);
-  });
-  const backBtn = document.getElementById('backBtn');
-  const goBack = () => window.history.back();
-  backBtn.addEventListener('click', goBack);
-  backBtn.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();goBack();} });
-
-  // Inject + button into slot for My Channels only
-  if (country === MY_COUNTRY) {
-    const slot = document.getElementById('addChSlot');
-    if (slot) {
-      slot.innerHTML = `<button id="addChBtn" tabindex="0" aria-label="Add channel" style="background:var(--signal);border:none;border-radius:8px;padding:7px 11px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>`;
-      document.getElementById('addChBtn').addEventListener('click', () => showAddChannelModal());
-    }
-  }
-
-  renderGrid('');
+function teardown() {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  const v = $("#v"); v.pause(); v.removeAttribute("src"); v.load();
 }
-
-function renderGrid(filter, hideDead = false, showHidden = false) {
-  const all = byCountry[currentCountry] || [];
-  const lc = filter.trim().toLowerCase();
-  let chs = lc ? all.filter(ch => ch.name.toLowerCase().includes(lc)) : all;
-  if (hideDead) chs = chs.filter(ch => !isDeadStream(ch.url));
-  // Always filter out hidden channels unless showHidden is true
-  if (!showHidden) chs = chs.filter(ch => !isHidden(currentCountry, ch.name));
-  // Update show-hidden button count
-  const hiddenCount = countHidden(currentCountry);
-  const showHiddenBtn = document.getElementById('showHiddenBtn');
-  if (showHiddenBtn) {
-    showHiddenBtn.style.display = hiddenCount > 0 ? 'flex' : 'none';
-    const countEl = document.getElementById('showHiddenCount');
-    if (countEl) countEl.textContent = hiddenCount;
-    showHiddenBtn.style.borderColor = showHidden ? 'var(--signal)' : 'var(--line)';
-    showHiddenBtn.style.color = showHidden ? 'var(--signal)' : 'var(--muted)';
+async function openPlayer(c) {
+  playing = c;
+  $("#ptitle").textContent = c.name;
+  $("#pstar").textContent = favs.has(c.url) ? "\u2605" : "\u2606";
+  $("#player").hidden = false;
+  if (!playerOpen) { history.pushState({ p: 1 }, ""); playerOpen = true; }
+  teardown();
+  const v = $("#v");
+  say("");
+  try { await loadHlsLib(); } catch (e) { /* native playback below */ }
+  if (playing !== c) return;
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) say("This stream failed. Try another channel."); });
+    hls.loadSource(c.url); hls.attachMedia(v);
+  } else {
+    v.src = c.url;
   }
-  const grid = document.getElementById('channelGrid');
-  const sub  = document.getElementById('gridSub');
-  if (!grid) return;
-  if (sub) sub.textContent = lc ? (chs.length ? chs.length + ' match' + (chs.length!==1?'es':'') : 'No match') : all.length + ' broadcast signals';
-  if (!chs.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No channels match "<strong>${escapeHtml(filter)}</strong>"</div>`;
-    return;
-  }
-  grid.innerHTML = chs.map(ch => {
-    const idx = all.indexOf(ch);
-    const faved = isFav(currentCountry, ch.name);
-    return `
-      <div class="tile" data-idx="${idx}" tabindex="0" role="button" aria-label="${escapeHtml(ch.name)}">
-        <button class="fav-star${faved?' active':''}" data-country="${escapeHtml(currentCountry)}" data-name="${escapeHtml(ch.name)}" aria-label="Favourite ${escapeHtml(ch.name)}" aria-pressed="${faved}" tabindex="0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="${faved?'#FBBF24':'none'}" stroke="#FBBF24" stroke-width="2">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-          </svg>
-        </button>
-        <div class="logo-wrap">
-          ${ch.logo?`<img src="${escapeHtml(ch.logo)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=&quot;initials&quot;>${initials(ch.name)}</span>'">`:`<span class="initials">${initials(ch.name)}</span>`}
-        </div>
-        <div class="tile-name">${escapeHtml(ch.name)}</div>
-        ${isDeadStream(ch.url) ? `<span style="font-size:10px;color:var(--danger);font-weight:700;letter-spacing:.05em;">⚠ DEAD</span>` : ''}
-        ${isWorkingStream(ch.url) ? `<span style="font-size:10px;color:var(--tuned);font-weight:700;letter-spacing:.05em;">✓ WORKS</span>` : ''}
-        ${showHidden && isHidden(currentCountry, ch.name) ? `<span style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.05em;">HIDDEN</span>` : ''}
-        <button class="hide-eye-btn" data-country="${escapeHtml(currentCountry)}" data-name="${escapeHtml(ch.name)}" tabindex="0" aria-label="${isHidden(currentCountry, ch.name) ? 'Unhide' : 'Hide'} channel" style="position:absolute;bottom:6px;right:6px;background:none;border:none;cursor:pointer;padding:3px;border-radius:4px;color:var(--muted);display:flex;align-items:center;z-index:2;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            ${isHidden(currentCountry, ch.name)
-              ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`
-              : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`}
-          </svg>
-        </button>
-      </div>`;
-  }).join('');
+  v.play().catch(() => {});
+  $("#pclose").focus();
+}
+function closePlayer() {
+  if (!playerOpen) return;
+  playerOpen = false; teardown(); $("#player").hidden = true; playing = null;
+  if (history.state && history.state.p) history.back();
+  const f = document.querySelector(".row .n"); if (f) f.focus();
+}
+window.addEventListener("popstate", () => {
+  if (playerOpen) { playerOpen = false; teardown(); $("#player").hidden = true; playing = null; }
+});
+$("#pclose").onclick = closePlayer;
+$("#pstar").onclick = async () => {
+  if (!playing) return;
+  const on = favs.has(playing.url);
+  await (on ? backend.removeFav(playing) : backend.addFav(playing));
+  if (on) favs.delete(playing.url); else favs.add(playing.url);
+  $("#pstar").textContent = on ? "\u2606" : "\u2605";
+};
 
-  grid.querySelectorAll('.tile').forEach(el => {
-    const idx = parseInt(el.getAttribute('data-idx'), 10);
-    const play = () => playChannel(currentCountry, idx);
-    el.addEventListener('click', play);
-    el.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();play();} });
-    // Pencil edit button for My Channels
-    if (currentCountry === MY_COUNTRY) {
-      const editBtn = document.createElement('button');
-      editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
-      editBtn.style.cssText = `position:absolute;top:6px;left:6px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:4px;cursor:pointer;color:#fff;display:flex;align-items:center;z-index:2;`;
-      editBtn.setAttribute('aria-label', 'Edit channel');
-      editBtn.setAttribute('tabindex', '0');
-      editBtn.addEventListener('click', e => { e.stopPropagation(); showAddChannelModal(all[idx]); });
-      el.appendChild(editBtn);
-    }
-  });
-
-  // Hide eye buttons
-  grid.querySelectorAll('.hide-eye-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
+/* ---------- screens ---------- */
+function row(label, sub, onTap, extra) {
+  const d = document.createElement("div"); d.className = "row";
+  const n = document.createElement("div"); n.className = "n"; n.tabIndex = 0; n.setAttribute("role", "button");
+  n.textContent = label;
+  if (sub) { const s = document.createElement("small"); s.textContent = "  " + sub; n.appendChild(s); }
+  n.onclick = onTap;
+  n.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(); } });
+  d.appendChild(n); if (extra) d.appendChild(extra);
+  return d;
+}
+async function loadFavs() { const l = await backend.favs(); favs = new Set(l.map(c => c.url)); return l; }
+async function play(c, list, i) {
+  cur = { list: list || [c], i: i == null ? 0 : i };
+  try { await backend.play(c); } catch (e) { say("Could not play: " + e.message); }
+}
+function chanRows(list, showGroup) {
+  main.replaceChildren();
+  if (!list.length) { say("Nothing here."); return; }
+  const frag = document.createDocumentFragment();
+  list.forEach((c, i) => {
+    const b = document.createElement("button"); b.className = "star";
+    b.textContent = favs.has(c.url) ? "\u2605" : "\u2606";
+    b.onclick = async e => {
       e.stopPropagation();
-      const country = btn.getAttribute('data-country');
-      const name    = btn.getAttribute('data-name');
-      toggleHidden(country, name);
-      renderGrid(gridSearchInput.value, hideDead, showHidden);
-    });
-  });
-
-  // Show hidden button
-  document.getElementById('showHiddenBtn')?.addEventListener('click', () => {
-    showHidden = !showHidden;
-    renderGrid(gridSearchInput.value, hideDead, showHidden);
-  });
-
-  // Fav star — stop propagation so it doesn't trigger tile click
-  grid.querySelectorAll('.fav-star').forEach(star => {
-    const toggle = (e) => {
-      e.stopPropagation();
-      const country = star.getAttribute('data-country');
-      const name    = star.getAttribute('data-name');
-      const ch = (byCountry[country]||[]).find(c => c.name === name);
-      if (!ch) return;
-      toggleFav(ch, country);
-      const nowFaved = isFav(country, name);
-      star.classList.toggle('active', nowFaved);
-      star.setAttribute('aria-pressed', String(nowFaved));
-      star.querySelector('svg').setAttribute('fill', nowFaved ? '#FBBF24' : 'none');
+      const on = favs.has(c.url);
+      await (on ? backend.removeFav(c) : backend.addFav(c));
+      if (on) favs.delete(c.url); else favs.add(c.url);
+      b.textContent = on ? "\u2606" : "\u2605";
     };
-    star.addEventListener('click', toggle);
-    star.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(e);} });
+    frag.appendChild(row(c.name, showGroup ? c.group : "", () => play(c, list, i), b));
   });
+  main.appendChild(frag);
 }
-
-/* FIX 2: Global channel search — searches ALL channels across all countries */
-function renderGlobalSearch(filter) {
-  const lc = filter.trim().toLowerCase();
-  if (!lc) { renderCountries(''); currentView = 'countries'; return; }
-  const results = [];
-  for (const country of countryNames) {
-    for (const ch of (byCountry[country]||[])) {
-      if (ch.name.toLowerCase().includes(lc)) results.push({ ch, country, idx: byCountry[country].indexOf(ch) });
-    }
-  }
-  if (!results.length) {
-    mainEl.innerHTML = `<div class="empty">No channels found matching "<strong>${escapeHtml(filter)}</strong>" across all countries.</div>`;
-    return;
-  }
-  // Group results by country for readability
-  const grouped = {};
-  for (const r of results) {
-    if (!grouped[r.country]) grouped[r.country] = [];
-    grouped[r.country].push(r);
-  }
-  let html = `<div class="section-label">${results.length} CHANNEL${results.length!==1?'S':''} MATCHING "${escapeHtml(filter.toUpperCase())}"</div>`;
-  for (const country of Object.keys(grouped).sort()) {
-    html += `<div class="section-label" style="margin-top:16px;">${escapeHtml(country)}</div><div class="grid" style="margin-bottom:20px;">`;
-    html += grouped[country].map(({ch, country: co, idx}) => {
-      const faved = isFav(co, ch.name);
-      return `<div class="tile" data-country="${escapeHtml(co)}" data-idx="${idx}" tabindex="0" role="button" aria-label="${escapeHtml(ch.name)}">
-        <button class="fav-star${faved?' active':''}" data-country="${escapeHtml(co)}" data-name="${escapeHtml(ch.name)}" aria-label="Favourite ${escapeHtml(ch.name)}" aria-pressed="${faved}" tabindex="0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="${faved?'#FBBF24':'none'}" stroke="#FBBF24" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        </button>
-        <div class="logo-wrap">${ch.logo?`<img src="${escapeHtml(ch.logo)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=&quot;initials&quot;>${initials(ch.name)}</span>'">`:`<span class="initials">${initials(ch.name)}</span>`}</div>
-        <div class="tile-name">${escapeHtml(ch.name)}</div>
-      </div>`;
-    }).join('');
-    html += '</div>';
-  }
-  mainEl.innerHTML = html;
-  mainEl.querySelectorAll('.tile').forEach(el => {
-    const co  = el.getAttribute('data-country');
-    const idx = parseInt(el.getAttribute('data-idx'), 10);
-    const play = () => playChannel(co, idx);
-    el.addEventListener('click', play);
-    el.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();play();} });
-  });
-  mainEl.querySelectorAll('.fav-star').forEach(star => {
-    const toggle = (e) => {
-      e.stopPropagation();
-      const country = star.getAttribute('data-country');
-      const name = star.getAttribute('data-name');
-      const ch = (byCountry[country]||[]).find(c=>c.name===name);
-      if (!ch) return;
-      toggleFav(ch, country);
-      const nowFaved = isFav(country, name);
-      star.classList.toggle('active', nowFaved);
-      star.setAttribute('aria-pressed', String(nowFaved));
-      star.querySelector('svg').setAttribute('fill', nowFaved?'#FBBF24':'none');
-    };
-    star.addEventListener('click', toggle);
-    star.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(e);} });
-  });
-}
-
-/* ---- Restore readonly on search inputs when they lose focus ---- */
-[searchInput, channelSearchInput, gridSearchInput].forEach(input => {
-  input.addEventListener('blur', () => {
-    input.setAttribute('readonly', '');
-  });
-});
-
-/* ---- Search input wiring ---- */
-// Bar 1 (home): filter countries by name
-searchInput.addEventListener('input', e => {
-  if (currentView === 'countries' || currentView === 'global-search') {
-    currentView = 'countries';
-    renderCountries(e.target.value);
-    // clear channel search so they don't conflict
-    channelSearchInput.value = '';
-  }
-});
-
-// Bar 2 (home): search any channel keyword across all countries
-channelSearchInput.addEventListener('input', e => {
-  currentView = 'global-search';
-  renderGlobalSearch(e.target.value);
-  // clear country search so they don't conflict
-  searchInput.value = '';
-});
-
-// Bar 3 (grid/country view): filter channels within the open country
-gridSearchInput.addEventListener('input', e => {
-  if (currentView === 'grid') {
-    const hideDead = document.getElementById('hideDeadBtn')?.style.color === 'var(--signal)';
-    renderGrid(e.target.value, hideDead);
-  }
-});
-
-/* ---- PLAYER ---- */
-const overlay      = document.getElementById('player-overlay');
-const video        = document.getElementById('video');
-const playerState  = document.getElementById('playerState');
-const playerHeader = document.getElementById('playerHeader');
-const playerCtrls  = document.getElementById('playerControls');
-const pname        = document.getElementById('pname');
-const pcountry     = document.getElementById('pcountry');
-const playPauseBtn = document.getElementById('playPauseBtn');
-const ppIcon       = document.getElementById('ppIcon');
-const muteBtn      = document.getElementById('muteBtn');
-const muteIcon     = document.getElementById('muteIcon');
-const fsBtn        = document.getElementById('fsBtn');
-const fsIcon       = document.getElementById('fsIcon');
-const playerFavBtn = document.getElementById('playerFavBtn');
-const playerFavIcon = document.getElementById('playerFavIcon');
-const liveBadge    = document.getElementById('liveBadge');
-const progressWrap = document.getElementById('progressWrap');
-const progressBar  = document.getElementById('progressBar');
-const timeLabel    = document.getElementById('timeLabel');
-
-let hls = null, watchdog = null, hideControlsTimer = null, controlsVisible = true;
-
-// video defaults to contain
-
-document.getElementById('prevBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  const all = byCountry[currentCountry] || [];
-  const newIdx = (currentChannelIdx - 1 + all.length) % all.length;
-  playChannel(currentCountry, newIdx, false);
-  showControls();
-});
-
-document.getElementById('nextBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  const all = byCountry[currentCountry] || [];
-  const newIdx = (currentChannelIdx + 1) % all.length;
-  playChannel(currentCountry, newIdx, false);
-  showControls();
-});
-
-playerFavBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  const ch = byCountry[currentCountry]?.[currentChannelIdx];
-  if (!ch) return;
-  toggleFav(ch, currentCountry);
-  updatePlayerFavIcon();
-  showControls();
-});
-
-function updatePlayerFavIcon() {
-  const ch = byCountry[currentCountry]?.[currentChannelIdx];
-  if (!ch) return;
-  const faved = isFav(currentCountry, ch.name);
-  playerFavIcon.setAttribute('fill', faved ? '#FBBF24' : 'none');
-}
-
-/* Controls show/hide */
-function showControls() {
-  playerHeader.classList.remove('hidden');
-  playerCtrls.classList.remove('hidden');
-  controlsVisible = true;
-  scheduleHideControls();
-}
-function scheduleHideControls() {
-  clearTimeout(hideControlsTimer);
-  if (!video.paused) hideControlsTimer = setTimeout(hideControls, 3500);
-}
-function hideControls() {
-  playerHeader.classList.add('hidden');
-  playerCtrls.classList.add('hidden');
-  controlsVisible = false;
-}
-function toggleControls() { controlsVisible ? hideControls() : showControls(); }
-
-video.addEventListener('click', toggleControls);
-video.addEventListener('touchend', e => { e.preventDefault(); toggleControls(); });
-overlay.addEventListener('mousemove', showControls);
-
-/* Play/Pause */
-function updatePlayIcon() {
-  if (video.paused) { ppIcon.innerHTML = `<polygon points="5 3 19 12 5 21 5 3"/>`; clearTimeout(hideControlsTimer); }
-  else { ppIcon.innerHTML = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`; scheduleHideControls(); }
-}
-playPauseBtn.addEventListener('click', e => { e.stopPropagation(); video.paused ? video.play().catch(()=>{}) : video.pause(); showControls(); });
-video.addEventListener('play', updatePlayIcon);
-video.addEventListener('pause', updatePlayIcon);
-
-/* Mute */
-const UNMUTED_SVG = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
-const MUTED_SVG   = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
-muteBtn.addEventListener('click', e => { e.stopPropagation(); video.muted = !video.muted; muteIcon.innerHTML = video.muted ? MUTED_SVG : UNMUTED_SVG; showControls(); });
-
-/* Progress */
-function isLiveStream() { return !isFinite(video.duration) || video.duration === 0; }
-function updateProgress() {
-  if (isLiveStream()) { liveBadge.style.display='flex'; progressWrap.style.display='none'; timeLabel.textContent=''; }
-  else {
-    liveBadge.style.display='none'; progressWrap.style.display='block';
-    progressBar.style.width = (video.duration ? (video.currentTime/video.duration)*100 : 0) + '%';
-    const m=Math.floor(video.currentTime/60), s=Math.floor(video.currentTime%60);
-    timeLabel.textContent = m+':'+ String(s).padStart(2,'0');
-  }
-}
-video.addEventListener('timeupdate', updateProgress);
-video.addEventListener('durationchange', updateProgress);
-progressWrap.addEventListener('click', e => {
-  if (isLiveStream()) return;
-  e.stopPropagation();
-  const r = progressWrap.getBoundingClientRect();
-  video.currentTime = ((e.clientX - r.left) / r.width) * video.duration;
-  showControls();
-});
-
-/* Fullscreen */
-function toggleFullscreen() {
-  const el = document.getElementById('player-overlay');
+function setTab(t) { $("#tCountries").className = t === "c" ? "on" : ""; $("#tFavs").className = t === "f" ? "on" : ""; }
+async function showCountries() {
+  setTab("c"); say(""); main.replaceChildren();
   try {
-    if (!document.fullscreenElement && !document.webkitFullscreenElement)
-      (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen).call(el);
-    else
-      (document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen).call(document);
-  } catch(e) {}
+    const list = await backend.countries();
+    if (!list.length) { say("Playlist is still loading. Try again in a moment."); return; }
+    const frag = document.createDocumentFragment();
+    for (const c of list) frag.appendChild(row(c.name, String(c.count), () => showCountry(c.name)));
+    main.appendChild(frag);
+  } catch (e) { say("Error: " + e.message); }
 }
-fsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); showControls(); });
-document.addEventListener('fullscreenchange', updateFsIcon);
-document.addEventListener('webkitfullscreenchange', updateFsIcon);
-function updateFsIcon() {
-  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-  fsIcon.innerHTML = isFs
-    ? `<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/>`
-    : `<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>`;
+async function showCountry(name) {
+  try {
+    await loadFavs(); say(name);
+    const list = await backend.channels(name);
+    chanRows(list, false);
+    main.prepend(row("\u2190 All countries", "", showCountries));
+    const f = main.querySelector(".row .n"); if (f) f.focus();
+  } catch (e) { say("Error: " + e.message); }
 }
+async function showFavs() {
+  setTab("f");
+  try {
+    const l = await loadFavs();
+    say(l.length ? "Favorites" : "No favorites yet. Tap the star on a channel.");
+    chanRows(l, true);
+  } catch (e) { say("Error: " + e.message); }
+}
+async function search() {
+  const q = $("#q").value.trim(); if (!q) return;
+  try { await loadFavs(); say("Search: " + q); chanRows(await backend.search(q), true); }
+  catch (e) { say("Error: " + e.message); }
+}
+$("#go").onclick = search;
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+$("#tCountries").onclick = showCountries; $("#tFavs").onclick = showFavs;
+for (const [id, k] of [["#bPrev", "prev"], ["#bPause", "pause"], ["#bNext", "next"], ["#bStop", "stop"]])
+  $(id).onclick = () => backend.key(k).catch(e => say("Error: " + e.message));
 
-/* Player state */
-function setPlayerState(html, show) { playerState.innerHTML = html; playerState.className = show ? 'show' : ''; }
-
-/* Play channel */
-function playChannel(country, idx, push = true) {
-  const ch = byCountry[country]?.[idx];
-  if (!ch) return;
-  if (push) navigateTo('player', { country, channelIdx: idx });
-  currentCountry = country; currentChannelIdx = idx;
-  overlay.classList.add('active');
-  pname.textContent = ch.name; pcountry.textContent = country;
-  setPlayerState(`<div style="width:36px;height:36px;border-radius:50%;border:3px solid #333;border-top-color:#FF5A1F;animation:spin .8s linear infinite;"></div><div style="margin-top:10px;font-weight:600;">Locking Signal…</div>`, true);
-  showControls(); cleanupPlayer();
-  video.style.objectFit = 'contain';
-  watchdog = setTimeout(() => {
-    setPlayerState(`<div style="color:#FB7185;font-weight:bold;font-size:16px;">Signal Timeout</div><div style="font-size:12px;margin-top:4px;">No carrier detected.</div><button id="retryBtn">Retry</button>`, true);
-    document.getElementById('retryBtn')?.addEventListener('click', () => playChannel(country, idx, false));
-  }, 12000);
-  video.addEventListener('playing', onPlaying, { once: true });
-  video.addEventListener('error', onVideoError, { once: true });
-  if (window.Hls && window.Hls.isSupported()) {
-    hls = new Hls({ maxBufferLength: 30, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 3 });
-    hls.loadSource(ch.url); hls.attachMedia(video);
-    hls.on(Hls.Events.ERROR, (ev, data) => { if (data.fatal) onVideoError(); });
-    video.play().catch(()=>{});
-  } else { video.src = ch.url; video.play().catch(()=>{}); }
+/* ---------- arrow keys / TV remote ---------- */
+function focusables() {
+  const sel = playerOpen ? "#pstar,#pclose,footer button"
+    : "header input,header button,.tabs button,.row .n,.row .star,footer button";
+  return [...document.querySelectorAll(sel)].filter(e => e.offsetParent !== null || e.closest("footer"));
 }
-function getStreamStatus() { try { return JSON.parse(localStorage.getItem('relay_stream_status') || '{}'); } catch { return {}; } }
-function setStreamStatus(url, status) { const s = getStreamStatus(); s[url] = { status, ts: Date.now() }; localStorage.setItem('relay_stream_status', JSON.stringify(s)); }
-function isDeadStream(url) { const s = getStreamStatus()[url]; return s && s.status === 'dead'; }
-function isWorkingStream(url) { const s = getStreamStatus()[url]; return s && s.status === 'working'; }
-
-function onPlaying() { clearTimeout(watchdog); setPlayerState('', false); updateProgress(); scheduleHideControls(); updatePlayerFavIcon();
-  const ch = byCountry[currentCountry]?.[currentChannelIdx];
-  if (ch) setStreamStatus(ch.url, 'working');
-}
-function onVideoError() {
-  clearTimeout(watchdog);
-  const ch = byCountry[currentCountry]?.[currentChannelIdx];
-  if (ch) setStreamStatus(ch.url, 'dead');
-  const isExternal = ch && (ch.url.includes('youtube.com') || ch.url.includes('youtu.be') || !ch.url.match(/\.(m3u8|mpd|ts|mp4)$/i));
-  setPlayerState(`
-    <div style="color:#FB7185;font-weight:bold;font-size:16px;">Loss of Carrier</div>
-    <div style="font-size:12px;margin-top:4px;">Cannot parse media feed.</div>
-    ${isExternal ? `<button id="openBrowserBtn" style="background:var(--signal)!important;margin-top:4px;">Open in Browser</button>` : ''}
-    ${currentCountry === MY_COUNTRY ? `<button id="markWorkingBtn" style="background:#0D9488!important;margin-top:4px;">✓ Mark as Working</button>` : ''}
-    <button id="retryBtn2">Go Back</button>
-  `, true);
-  document.getElementById('retryBtn2')?.addEventListener('click', closePlayer);
-  document.getElementById('openBrowserBtn')?.addEventListener('click', () => {
-    window.open(ch.url, '_blank');
-  });
-  document.getElementById('markWorkingBtn')?.addEventListener('click', () => {
-    if (ch) setStreamStatus(ch.url, 'working');
-    closePlayer();
-  });
-}
-function cleanupPlayer() {
-  if (hls) { hls.destroy(); hls = null; }
-  video.removeAttribute('src'); video.load();
-  clearTimeout(watchdog); clearTimeout(hideControlsTimer);
-}
-function closePlayerOverlayOnly() {
-  cleanupPlayer(); overlay.classList.remove('active'); setPlayerState('', false); showControls();
-}
-function closePlayer() { closePlayerOverlayOnly(); window.history.back(); }
-
-document.getElementById('closePlayer').addEventListener('click', e => { e.stopPropagation(); closePlayer(); });
-document.getElementById('reloadStreamBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  playChannel(currentCountry, currentChannelIdx, false);
-  showControls();
+document.addEventListener("keydown", e => {
+  if (playerOpen && (e.key === "Escape" || e.key === "Backspace")) { e.preventDefault(); closePlayer(); return; }
+  const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  const d = dirs[e.key]; if (!d) return;
+  if (e.target.tagName === "INPUT" && d[0] !== 0) return;
+  const list = focusables(), here = document.activeElement;
+  if (!list.includes(here)) { if (list[0]) { e.preventDefault(); list[0].focus(); } return; }
+  const r = here.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bs = 1e12;
+  for (const el of list) {
+    if (el === here) continue;
+    const q = el.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+    const along = dx * d[0] + dy * d[1];
+    if (along <= 2) continue;
+    const perp = Math.abs(d[0] ? dy : dx);
+    const s = along + perp * 3;
+    if (s < bs) { bs = s; best = el; }
+  }
+  if (best) { e.preventDefault(); best.focus(); best.scrollIntoView({ block: "center" }); }
 });
 
-/* ---- Add Channel Modal ---- */
-function showAddChannelModal(existing = null) {
-  const isEdit = !!existing;
-  const modal = document.createElement('div');
-  modal.id = 'addChModal';
-  modal.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;`;
-  modal.innerHTML = `
-    <div style="background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:28px 24px;width:100%;max-width:420px;">
-      <div style="font-size:16px;font-weight:700;margin-bottom:20px;">${isEdit ? 'Edit Channel' : '+ Add Channel'}</div>
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <input id="mchName" placeholder="Channel name *" value="${isEdit ? escapeHtml(existing.name) : ''}" style="padding:10px 14px;border:2px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;outline:none;">
-        <input id="mchUrl" placeholder="Stream URL * (e.g. https://…/stream.m3u8)" value="${isEdit ? escapeHtml(existing.url) : ''}" style="padding:10px 14px;border:2px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;outline:none;">
-        <input id="mchLogo" placeholder="Logo URL (optional)" value="${isEdit ? escapeHtml(existing.logo||'') : ''}" style="padding:10px 14px;border:2px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;outline:none;">
-      </div>
-      <div style="display:flex;gap:10px;margin-top:20px;">
-        <button id="mchCancel" style="flex:1;padding:11px;border:2px solid var(--line);border-radius:999px;background:none;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">Cancel</button>
-        ${isEdit ? `<button id="mchDelete" style="padding:11px 16px;border:2px solid var(--danger);border-radius:999px;background:none;color:var(--danger);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">Delete</button>` : ''}
-        <button id="mchSave" style="flex:1;padding:11px;border:none;border-radius:999px;background:var(--signal);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">${isEdit ? 'Save' : 'Add'}</button>
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-  document.getElementById('mchName').focus();
-
-  document.getElementById('mchCancel').addEventListener('click', () => modal.remove());
-  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
-
-  if (isEdit) {
-    document.getElementById('mchDelete').addEventListener('click', () => {
-      let chs = loadMyChannels().filter(c => c.url !== existing.url);
-      saveMyChannels(chs);
-      modal.remove();
-      openCountry(MY_COUNTRY, false);
-    });
-  }
-
-  document.getElementById('mchSave').addEventListener('click', () => {
-    const name = document.getElementById('mchName').value.trim();
-    const url  = document.getElementById('mchUrl').value.trim();
-    const logo = document.getElementById('mchLogo').value.trim();
-    if (!name || !url) { alert('Name and URL are required.'); return; }
-    let chs = loadMyChannels();
-    if (isEdit) { const i = chs.findIndex(c => c.url === existing.url); if (i >= 0) chs[i] = { name, url, logo, country: MY_COUNTRY }; }
-    else { chs.push({ name, url, logo, country: MY_COUNTRY }); }
-    saveMyChannels(chs);
-    modal.remove();
-    openCountry(MY_COUNTRY, false);
-  });
+/* ---------- start ---------- */
+async function detectBox() {
+  try {
+    const r = await fetch("/api/status", { cache: "no-store" });
+    if (!r.ok) return false;
+    const j = await r.json();
+    return !!j && typeof j.channels === "number";
+  } catch (e) { return false; }
 }
-
-/* Boot */
-initTheme();
-loadPlaylist();
-
-if ('serviceWorker' in navigator)
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
-
-let deferredInstall = null;
-const installBtn = document.getElementById('installBtn');
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (installBtn) installBtn.style.display = 'flex'; });
-if (installBtn) {
-  installBtn.addEventListener('click', async () => {
-    if (!deferredInstall) return;
-    deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; installBtn.style.display = 'none';
-  });
-}
-// refresh handled by RELAY logo click
-window.addEventListener('appinstalled', () => { if (installBtn) installBtn.style.display = 'none'; });
-</script>
-</body>
-</html>
+(async () => {
+  box = await detectBox();
+  const vlc = !box && vlcPlugin();
+  backend = box ? boxBackend : vlc ? vlcBackend : localBackend;
+  $("#mode").textContent = box ? "Plays on TV box" : vlc ? "Plays in VLC" : "Plays on this device";
+  if (vlc) { $("#bPause").hidden = true; $("#bStop").hidden = true; }
+  showCountries();
+})();
+</script></body></html>
