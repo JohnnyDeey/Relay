@@ -107,6 +107,7 @@ const ALIASES = {
   "timor-leste": "TL", "vatican city": "VA", "holy see": "VA", "curacao": "CW", "reunion": "RE",
   "bosnia and herzegovina": "BA", "trinidad and tobago": "TT", "gambia": "GM", "the gambia": "GM",
   "bahamas": "BS", "the bahamas": "BS", "micronesia": "FM", "saint lucia": "LC",
+  "aland": "AX", "aland islands": "AX", "antigua and barbuda": "AG", "benin": "BJ", "bonaire": "BQ", "burkina faso": "BF", "france": "FR",
   "saint kitts and nevis": "KN", "saint vincent and the grenadines": "VC"
 };
 let flagMap = null;
@@ -118,7 +119,7 @@ function buildFlagMap() {
     for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
       const code = String.fromCharCode(a, b);
       let n; try { n = dn.of(code); } catch (e) { continue; }
-      if (n && n !== code) flagMap[norm(n)] = code;
+      if (n && n !== code && !(norm(n) in flagMap)) flagMap[norm(n)] = code;
     }
   } catch (e) {}
   for (const k in ALIASES) flagMap[k] = ALIASES[k];
