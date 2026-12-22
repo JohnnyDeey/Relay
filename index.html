@@ -337,4 +337,113 @@ async function detectBox() {
   if (vlc) { $("#bPause").hidden = true; $("#bStop").hidden = true; }
   showCountries();
 })();
-</script></body></html>
+</script>
+<script>
+/* RELAY patch 1: country search, channel search, flags */
+(function () {
+  if (document.getElementById("qc")) return;   // already applied
+
+  // two search rows: countries first, channels second
+  const st = document.createElement("style");
+  st.textContent = "header{flex-direction:column}header .srch{display:flex;gap:8px}";
+  document.head.appendChild(st);
+  const header = document.querySelector("header");
+  const qc = document.createElement("input");
+  qc.id = "qc"; qc.placeholder = "Search countries"; qc.setAttribute("enterkeyhint", "search");
+  const r1 = document.createElement("div"); r1.className = "srch"; r1.appendChild(qc);
+  const r2 = document.createElement("div"); r2.className = "srch";
+  r2.appendChild(document.getElementById("q")); r2.appendChild(document.getElementById("go"));
+  header.replaceChildren(r1, r2);
+
+  // flags, built from the browser's own country names
+  const ALIASES = {
+    "united states": "US", "usa": "US", "united kingdom": "GB", "uk": "GB", "russia": "RU",
+    "south korea": "KR", "north korea": "KP", "czech republic": "CZ", "czechia": "CZ", "turkey": "TR",
+    "ivory coast": "CI", "cote d'ivoire": "CI", "macedonia": "MK", "north macedonia": "MK",
+    "vietnam": "VN", "laos": "LA", "moldova": "MD", "bolivia": "BO", "venezuela": "VE", "iran": "IR",
+    "syria": "SY", "brunei": "BN", "cape verde": "CV", "palestine": "PS", "kosovo": "XK",
+    "hong kong": "HK", "macau": "MO", "macao": "MO", "taiwan": "TW", "tanzania": "TZ",
+    "democratic republic of the congo": "CD", "republic of the congo": "CG", "congo": "CG",
+    "myanmar": "MM", "burma": "MM", "swaziland": "SZ", "eswatini": "SZ", "east timor": "TL",
+    "timor-leste": "TL", "vatican city": "VA", "holy see": "VA", "curacao": "CW", "reunion": "RE",
+    "bosnia and herzegovina": "BA", "trinidad and tobago": "TT", "gambia": "GM", "the gambia": "GM",
+    "bahamas": "BS", "the bahamas": "BS", "micronesia": "FM", "saint lucia": "LC",
+    "saint kitts and nevis": "KN", "saint vincent and the grenadines": "VC"
+  };
+  let flagMap = null;
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u2019/g, "'").trim();
+  function buildFlagMap() {
+    flagMap = {};
+    try {
+      const dn = new Intl.DisplayNames(["en"], { type: "region" });
+      for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+        const code = String.fromCharCode(a, b);
+        let n; try { n = dn.of(code); } catch (e) { continue; }
+        if (n && n !== code) flagMap[norm(n)] = code;
+      }
+    } catch (e) {}
+    for (const k in ALIASES) flagMap[k] = ALIASES[k];
+  }
+  function flag(name) {
+    if (!flagMap) buildFlagMap();
+    const code = flagMap[norm(name || "")];
+    if (!code) return "\u{1F310}";
+    return String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+  }
+
+  // country list with live filter
+  let allCountries = [];
+  function renderCountries() {
+    setTab("c");
+    const t = qc.value.trim().toLowerCase();
+    const list = t ? allCountries.filter(c => c.name.toLowerCase().includes(t)) : allCountries;
+    main.replaceChildren();
+    if (!list.length) { say("No country matches."); return; }
+    say("");
+    const frag = document.createDocumentFragment();
+    for (const c of list) frag.appendChild(row(flag(c.name) + " " + c.name, String(c.count), () => showCountry(c.name)));
+    main.appendChild(frag);
+  }
+  window.showCountries = async function () {
+    setTab("c"); say(""); main.replaceChildren();
+    try {
+      allCountries = await backend.countries();
+      if (!allCountries.length) { say("Playlist is still loading. Try again in a moment."); return; }
+      renderCountries();
+    } catch (e) { say("Error: " + e.message); }
+  };
+  window.showCountry = async function (name) {
+    try {
+      await loadFavs(); say(flag(name) + " " + name);
+      const list = await backend.channels(name);
+      chanRows(list, false);
+      main.prepend(row("\u2190 All countries", "", showCountries));
+      const f = main.querySelector(".row .n"); if (f) f.focus();
+    } catch (e) { say("Error: " + e.message); }
+  };
+  window.chanRows = function (list, showGroup) {
+    main.replaceChildren();
+    if (!list.length) { say("Nothing here."); return; }
+    const frag = document.createDocumentFragment();
+    list.forEach((c, i) => {
+      const b = document.createElement("button"); b.className = "star";
+      b.textContent = favs.has(c.url) ? "\u2605" : "\u2606";
+      b.onclick = async e => {
+        e.stopPropagation();
+        const on = favs.has(c.url);
+        await (on ? backend.removeFav(c) : backend.addFav(c));
+        if (on) favs.delete(c.url); else favs.add(c.url);
+        b.textContent = on ? "\u2606" : "\u2605";
+      };
+      frag.appendChild(row(c.name, showGroup ? flag(c.group) + " " + c.group : "", () => play(c, list, i), b));
+    });
+    main.appendChild(frag);
+  };
+
+  document.getElementById("tCountries").onclick = window.showCountries;
+  qc.addEventListener("input", () => { if (allCountries.length) renderCountries(); });
+  qc.addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+})();
+</script>
+</body>
+</html>
